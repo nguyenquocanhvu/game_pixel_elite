@@ -58,7 +58,7 @@ function handleKey(key) {
     say(result.message);
     if (result.caught) audio.play(880, 0.12);
   }
-  if (key === 'd') {
+  if (key === 'q') {
     game.area = game.area === 'village' ? 'dungeon' : 'village';
     game.fishing.active = false;
     say(game.area === 'dungeon' ? 'You entered the mossy dungeon.' : 'You returned to the village.');
@@ -80,10 +80,9 @@ function update(dt, now) {
   let dx = 0;
   let dy = 0;
   if (keys.has('arrowleft') || keys.has('a')) dx -= 1;
-  if (keys.has('arrowright') || keys.has('d') && game.area !== 'village') dx += 1;
+  if (keys.has('arrowright') || keys.has('d')) dx += 1;
   if (keys.has('arrowup') || keys.has('w')) dy -= 1;
   if (keys.has('arrowdown') || keys.has('s')) dy += 1;
-  if (keys.has('d') && game.area === 'village') dx = 0;
   const magnitude = Math.hypot(dx, dy) || 1;
   player.moving = dx !== 0 || dy !== 0;
   if (player.moving) {

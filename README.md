@@ -17,7 +17,7 @@ Open <http://localhost:8000>.
 - **WASD / arrow keys**: move
 - **E**: talk to the nearest villager
 - **F**: fish when standing near water; press again when a bite is ready
-- **D**: enter or leave the dungeon
+- **Q**: enter or leave the dungeon
 - **B**: open or close the asset catalog
 - **M**: toggle sound
 
