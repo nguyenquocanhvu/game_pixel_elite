@@ -1118,9 +1118,12 @@ const DungeonEnemy={
 
       if(SP)SP.shadow(ctx,cx,by,14);
       ctx.save();
-      this.drawPixelSprite(ctx,e,cx,by,elapsed);
+      const spriteType=e.type==='wolf'||e.type==='elite'?'orc':e.type;
+      const spriteId=`monster_${spriteType}`;
+      const hasSprite=SP&&SP.anim(ctx,spriteId,elapsed+e.id*.11,cx,by);
+      if(!hasSprite)this.drawPixelSprite(ctx,e,cx,by,elapsed);
 
-      const bw=34,topY=by-39;
+      const bw=34,topY=by-(hasSprite?58:39);
       px(ctx,cx-bw/2,topY,bw,4,'rgba(15,23,42,0.9)');
       px(ctx,cx-bw/2,topY,Math.round(bw*(e.hp/e.maxHp)),4,'#ef4444');
 

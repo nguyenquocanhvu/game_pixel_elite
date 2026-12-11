@@ -454,7 +454,7 @@ class FishingSystem{
   }
 
   getAtlasAnim(player){
-    if(this.state==='IDLE')return null;
+    if(this.state==='IDLE'||this.state==='CATCH')return null;
     const AS=PW.assets,api=PW.worldApi;
     const flip=api
       ?(api.screenPos(this.bobber.x,this.bobber.y).x<api.screenPos(player.x,player.y).x)
@@ -462,11 +462,11 @@ class FishingSystem{
 
     if(this.state==='CAST'&&AS&&AS.anim('player_fish_cast')){
       const fps=AS.anim('player_fish_cast').e.n/CAST_TIME;
-      return{id:'player_fish_cast',once:true,t:this.stateElapsed,fps,flip,scale:0.1,clock:'elapsed'};
+      return{id:'player_fish_cast',once:true,t:this.stateElapsed,fps,flip,scale:0.15,clock:'elapsed'};
     }
     if(AS&&AS.anim('player_fish_loop')){
       const fps=this.state==='FIGHT'?10:7;
-      return{id:'player_fish_loop',once:false,t:this.stateElapsed,fps,flip,scale:0.1,clock:'elapsed'};
+      return{id:'player_fish_loop',once:false,t:this.stateElapsed,fps,flip,scale:0.15,clock:'elapsed'};
     }
     return null;
   }

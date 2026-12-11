@@ -548,7 +548,8 @@ class WorldMap{
       }
     };
     const mkTree=(off)=>(p,i)=>this.resources.push({...p,kind:'tree',variant:(i+off)%3,charges:3,max:3,respawn:0,action:1.5,collider:8});
-    const mkRock=(p)=>this.resources.push({...p,kind:'rock',charges:3,max:3,respawn:0,action:2,collider:8});
+    const oreTypes=['stone','coal','copper','iron','gold'];
+    const mkRock=(p,i)=>this.resources.push({...p,kind:'rock',mineral:oreTypes[i%oreTypes.length],charges:3,max:3,respawn:0,action:2,collider:8});
     // Whispering Woods: two timber groves (small / medium / large oaks mixed inside each cluster)
     cluster([8,38,10,36],4,18,1.8,4.4,3.0,mkTree(0));
     cluster([62,92,10,38],4,18,1.8,4.4,3.0,mkTree(1));

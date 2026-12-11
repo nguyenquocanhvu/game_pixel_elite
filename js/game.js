@@ -354,7 +354,7 @@ function drawTree(x,y,depleted,flip,variant=1){
 function drawRock(o){
   const p=screenPos(o.x,o.y),stage=Math.max(0,Math.min(3,3-(o.charges||0))),flip=(hash(o.x,o.y)&1)===1;
   SP.shadow(ctx,p.x,p.y,stage===3?10:22);
-  const id='ore_stone_stage_'+stage;
+  const id=`ore_${o.mineral||'stone'}_stage_${stage}`;
   if(!SP.still(ctx,id,p.x,p.y,{flip,scale:stage===3?.9:1}))spriteRock(o.x,o.y,stage===3);
 }
 
@@ -362,7 +362,7 @@ function drawRock(o){
 function drawBush(o){
   const p=screenPos(o.x,o.y),d=o.charges===0;SP.shadow(ctx,p.x,p.y,d?10:24);
   if(d){
-    if(!SP.still(ctx,'bush_berry_depleted',p.x,p.y,{alpha:.96,scale:1.12}))spriteBush(o.x,o.y,true);
+    if(!SP.still(ctx,'bush_berry_depleted',p.x,p.y,{alpha:.96}))spriteBush(o.x,o.y,true);
     return;
   }
   if(!SP.anim(ctx,'bush_berry_sway',elapsed,p.x,p.y,{phase:ph(o.x,o.y,1.6)}))spriteBush(o.x,o.y,false);
@@ -859,7 +859,16 @@ const VERB={tree:'Chopping tree…',rock:'Mining rock…',bush:'Picking berries�
 const SFX_OF={tree:'chop',rock:'mine',bush:'rustle',crystal:'mine'};
 const toolMult=k=>k==='tree'?(game.progress.tools.axe?.6:1):(k==='rock'||k==='crystal')?(game.progress.tools.pick?.6:1):1;
 
-function interactFarmPlot(fp){
+function interactFarmPlot(fp,complete=false){
+  if(!complete&&(fp.stage===4||fp.soil==='empty')){
+    const anim='player_harvest',action=AS.anim(anim);
+    player.action={
+      target:fp,time:0,total:action?action.e.n/(action.e.fps||10):0.8,
+      label:fp.stage===4?'Harvesting crop…':'Tilling soil…',
+      tick:-1,anim:action?anim:null,flip:false,farmPlot:true,sound:'rustle'
+    };
+    return true;
+  }
   if(fp.stage===4){
     const qty=game.progress.blessed&&Math.random()<0.3?3:2;
     addItem('farm_crop',qty);
@@ -1029,8 +1038,15 @@ function simulate(dt){
     if(player.action){
       player.action.time+=dt;
       const k=Math.floor(player.action.time/.5);
-      if(k!==player.action.tick){player.action.tick=k;AU.sfx(SFX_OF[player.action.target.kind]);}
-      if(player.action.time>=player.action.total){const a=player.action;player.action=null;completeAction(a);}
+      if(k!==player.action.tick){
+        player.action.tick=k;
+        const sound=player.action.sound||SFX_OF[player.action.target.kind];
+        if(sound)AU.sfx(sound);
+      }
+      if(player.action.time>=player.action.total){
+        const a=player.action;player.action=null;
+        if(a.farmPlot)interactFarmPlot(a.target,true);else completeAction(a);
+      }
     }else if(Math.abs(v.x)+Math.abs(v.y)>0.02){
       player.sprint=!!keys.has('shift');
       const speed=105*(player.sprint?1.6:1)*(player.tonic>0?1.3:1),sx=v.x*speed*dt,sy=v.y*.5*speed*dt;
