@@ -1,10 +1,12 @@
-# Pixel World — Open World Edition
+# Pixel World — 2.5D Open World Edition
 
-A browser-based pixel-art open-world game with a large explorable map, player combat, quests, NPCs, fishing, crafting, an inventory and hotbar, and an asset browser. It uses Canvas and vanilla JavaScript; no package installation is required.
+Pixel World is a browser-based 2.5D pixel-art adventure. Its isometric-style world and animated 2D sprites create a sense of depth while the game runs in the browser using Canvas and vanilla JavaScript.
+
+Explore a large world, gather resources, farm, fish, craft, complete quests, and meet NPCs. The game also includes combat, dungeons, an inventory and hotbar, companion bots, and an in-game asset browser.
 
 ## Run locally
 
-Serve the repository from a local HTTP server, then open `index.html`. For example:
+No build step or package installation is required. Serve the repository from a local HTTP server, then open `index.html`. For example:
 
 ```sh
 python3 -m http.server 8000
