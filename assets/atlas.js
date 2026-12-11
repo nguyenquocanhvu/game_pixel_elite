@@ -524,8 +524,31 @@ for(const [id,e] of Object.entries(A.stills)){
   else if(id.startsWith('flora_')){const target=id==='flora_fern_small'?24:id==='flora_fern_large'?30:28;e.scale=e.sh/target;}
 }
 // Measured alpha-height scales: all player actions and NPCs target a 48px body, regardless of source cell padding.
-const playerScale={"player_walk_down":1.317708,"player_walk_down_left":1.317708,"player_walk_left":1.3125,"player_walk_up_left":1.309896,"player_walk_up":1.317708,"player_walk_up_right":1.307292,"player_walk_right":1.307292,"player_walk_down_right":1.309896,"player_mine_right":1.299479,"player_mine_left":1.296875,"player_chop_right":1.296875,"player_chop_left":1.296875,"player_fish_cast":1.356,"player_fish_loop":1.356,"player_gather_berry":1.276515,"player_harvest":1.276515,"player_attack_sword":1.308594,"player_idle_down":1.317708,"player_idle_down_left":1.317708,"player_idle_left":1.3125,"player_idle_up_left":1.307292,"player_idle_up":1.317708,"player_idle_up_right":1.307292,"player_idle_right":1.307292,"player_idle_down_right":1.3125};
+const playerScale={"player_walk_down":1.317708,"player_walk_down_left":1.317708,"player_walk_left":1.3125,"player_walk_up_left":1.309896,"player_walk_up":1.317708,"player_walk_up_right":1.307292,"player_walk_right":1.307292,"player_walk_down_right":1.309896,"player_fish_cast":1.356,"player_fish_loop":1.356,"player_attack_sword":1.308594,"player_idle_down":1.317708,"player_idle_down_left":1.317708,"player_idle_left":1.3125,"player_idle_up_left":1.307292,"player_idle_up":1.317708,"player_idle_up_right":1.307292,"player_idle_right":1.307292,"player_idle_down_right":1.3125};
 for(const [id,scale] of Object.entries(playerScale))if(A.anims[id])A.anims[id].scale=scale;
+// Pixel-measured alpha crops. Keep the existing per-frame foot pivot while
+// cropping each action to its own bounds and normalizing it to the idle height.
+const actionCrops={
+  player_chop_right:[[0,56,379,451],[546,67,348,434],[1164,0,241,501],[1677,0,320,501],[2059,83,376,419],[2608,97,350,404],[3114,69,344,429],[3625,57,336,445]],
+  player_chop_left:[[134,565,337,446],[643,579,348,433],[1155,529,241,483],[1587,539,315,472],[2172,595,378,416],[2678,614,347,397],[3199,581,340,430],[3717,567,338,444]],
+  player_mine_right:[[55,45,320,457],[558,57,339,444],[1157,36,299,466],[1685,0,300,501],[2076,66,372,435],[2611,86,352,415],[3099,60,366,441],[3639,47,317,455]],
+  player_mine_left:[[138,557,320,454],[639,568,341,444],[1105,549,296,470],[1601,529,299,482],[2162,575,371,436],[2668,596,352,416],[3190,575,367,437],[3721,557,321,457]],
+  player_gather_berry:[[176,0,328,693],[797,57,443,636],[1551,87,502,606],[2250,148,472,543],[2946,155,414,546],[3636,109,452,584],[4372,0,455,695],[5131,0,299,704]],
+  player_harvest:[[165,41,408,635],[841,74,436,602],[1539,142,393,533],[2245,185,400,492],[2942,183,403,494],[3654,197,404,480],[4358,91,448,586],[5095,41,404,636]]
+};
+for(const [id,boxes] of Object.entries(actionCrops)){
+  const e=A.anims[id],heights=boxes.map(box=>box[3]).sort((a,b)=>a-b);
+  const median=heights.length%2?heights[(heights.length-1)/2]:(heights[heights.length/2-1]+heights[heights.length/2])/2;
+  e.frames=boxes.map(([x,y,w,h],i)=>{
+    const col=i%e.cols,row=(e.row0||0)+Math.floor(i/e.cols);
+    const footX=(e.fax&&e.fax[i]!=null?e.fax[i]:e.ax)+col*e.fw-x;
+    const footY=(e.fay&&e.fay[i]!=null?e.fay[i]:e.ay)+row*e.fh-y;
+    return[x,y,w,h,footX,footY];
+  });
+  e.fs=boxes.map(box=>median/box[3]);
+  const callerScale=id.startsWith('player_gather')||id==='player_harvest'?64/e.fw:.125;
+  e.scale=callerScale*median/48;
+}
 const fishingFrameHeights=[589,594,662,594,595,595,578,590],fishingFrameHeight=594;
 for(const id of ['player_fish_cast','player_fish_loop']){
   if(A.anims[id])A.anims[id].fs=fishingFrameHeights.map(height=>fishingFrameHeight/height);
@@ -535,8 +558,31 @@ for(const [id,scale] of Object.entries(npcScale))if(A.anims[id])A.anims[id].scal
 for(const id of ['moss_walk_down','moss_walk_left','moss_walk_up','moss_walk_right','moss_talk_down','moss_talk_left','moss_talk_up','moss_talk_right','moss_idle']){
   if(A.anims[id])A.anims[id].scale*=48/54;
 }
-// The 8-frame berry animation uses a 307px measured alpha body; calibrate to 50px.
-if(A.anims.bush_berry_sway)A.anims.bush_berry_sway.scale=307/50;
+const mossPivots={
+  0:[[74,208],[97.5,208],[92.5,208],[99,208],[97.5,208],[97.5,208],[98,208],[98,208]],
+  1:[[74,208],[100.5,208],[99,208],[99,208],[98.5,208],[98.5,208],[98.5,208],[95.5,208]],
+  2:[[72,205],[100.5,204],[105,205],[106,205],[102.5,207],[95.5,206],[105,207],[104.5,205]],
+  3:[[103.5,208],[98,208],[105.5,208],[105.5,208],[105,208],[105.5,208],[105.5,208],[105,208]],
+  4:[[78.5,208],[108.5,208],[110,208],[110.5,208],[109.5,208],[110,208],[113.5,208],[110,208]],
+  5:[[79.5,205],[109.5,206],[111,205],[111,206],[111,207],[111,206],[111,206],[110.5,206]],
+  6:[[74,208],[96,208],[98.5,208],[98.5,208]],
+  7:[[76,208],[95.5,208],[98.5,208],[98.5,208]],
+  8:[[102,206],[104,204],[105.5,204],[105,205]]
+};
+for(const [row,pivots] of Object.entries(mossPivots)){
+  const e=A.anims[`npc_sheet_07_row_${String(row).padStart(2,'0')}`];
+  if(e){e.fax=pivots.map(p=>p[0]);e.fay=pivots.map(p=>p[1]);}
+}
+// Berry frame 7 contains faint stray alpha above the plant. Crop to the visible
+// alpha bounds so the bad pixel cannot change the animated bush's scale.
+const berryFrames=[[10,161,147,146,73.5,146],[178,161,147,146,73.5,146],[345,161,148,146,74,146],[513,161,148,146,74,146],[682,160,148,147,74,147],[852,160,147,147,73.5,147],[1019,161,148,146,74,146],[1185,161,148,146,74,146]];
+if(A.anims.bush_berry_sway){
+  const e=A.anims.bush_berry_sway,heights=berryFrames.map(frame=>frame[3]).sort((a,b)=>a-b);
+  const median=(heights[3]+heights[4])/2;
+  e.frames=berryFrames;
+  e.fs=berryFrames.map(frame=>median/frame[3]);
+  e.scale=median/50;
+}
 // Tree visible heights are staged (small 112px, medium 135px, large 165px); World Tree / ancient canopy are 160 / 130px.
 if(A.anims.tree_small_sway)A.anims.tree_small_sway.scale=352/112;
 if(A.anims.tree_medium_sway)A.anims.tree_medium_sway.scale=331/135;
@@ -572,6 +618,7 @@ aliasAnim('player_carry_walk_down','player_walk_down');
 aliasAnim('player_gather_up','player_walk_up');
 aliasAnim('player_greeting','player_idle_down');
 aliasAnim('player_gathering','player_gather_berry');
+if(A.anims.player_idle_staff)A.anims.player_fish_idle=Object.assign({},A.anims.player_idle_staff,{mode:'loop',fps:1});
 // Tiny dropped logs and sparks are calibrated to the 18–32px prop/VFX band.
 if(A.stills.item_log)A.stills.item_log.scale=A.stills.item_log.sh/28;
 if(A.stills.tree_ancient)A.stills.tree_ancient.scale=A.stills.tree_ancient.sh*1.25/180;

@@ -836,7 +836,7 @@ function promptText(){
   if(fishSys){
     if(fishSys.state==='BITE')return'HOOK! [E / Space / Tap]';
     if(fishSys.state==='FIGHT')return'PULL IN GREEN ZONE! [E / Space / Tap]';
-    if(fishSys.state==='WAIT'||fishSys.state==='CAST')return'Waiting for bite…';
+    if(fishSys.state==='FISHING_IDLE'||fishSys.state==='CAST')return'Waiting for bite…';
   }
   if(PW.dungeon&&PW.dungeon.GateManager){
     const g=PW.dungeon.GateManager.findNearestGate(player.x,player.y,46);

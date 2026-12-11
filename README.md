@@ -31,3 +31,14 @@ Touch controls are also available on mobile.
 ## Assets
 
 Image assets and atlas metadata are in `assets/`. Their indexes are `assets/asset_manifest.json` and `assets/atlas_manifest.json`; asset browser and loading code are in `js/assets.js` and `js/asset_browser.js`.
+
+## Atlas measurement
+
+The atlas inventory tool measures exact non-transparent frame bounds, checks source dimensions, frame counts, and packed-atlas overlaps, and regenerates the runtime frame-crop manifest:
+
+```sh
+python3 -m pip install -r tools/requirements.txt
+python3 tools/measure_atlas.py
+```
+
+The generated report is written to `reports/atlas_measurements.json`; runtime crops are written to `assets/atlas_frame_crops.js`.

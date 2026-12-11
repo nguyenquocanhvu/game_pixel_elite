@@ -343,7 +343,7 @@ class FishingSystem{
       }
       return;
     }
-    if(this.state==='CAST'||this.state==='WAIT'){
+    if(this.state==='CAST'||this.state==='FISHING_IDLE'){
       this.cancel('Reeled in too early!');
     }
   }
@@ -378,7 +378,7 @@ class FishingSystem{
   }
 
   update(dt,player){
-    this.shadows.update(dt,this.bobber,this.state==='WAIT'||this.state==='BITE');
+    this.shadows.update(dt,this.bobber,this.state==='FISHING_IDLE'||this.state==='BITE');
     if(this.state==='IDLE')return;
 
     this.stateElapsed+=dt;
@@ -387,8 +387,8 @@ class FishingSystem{
 
     if(this.state==='CAST'&&this.timer<=0){
       this.timer=2.2+Math.random()*3.0;
-      this.setState('WAIT');
-    }else if(this.state==='WAIT'&&this.timer<=0){
+      this.setState('FISHING_IDLE');
+    }else if(this.state==='FISHING_IDLE'&&this.timer<=0){
       this.timer=2.2;
       this.setState('BITE');
       if(PW.worldApi)PW.worldApi.AU.sfx('quest');
@@ -464,9 +464,12 @@ class FishingSystem{
       const fps=AS.anim('player_fish_cast').e.n/CAST_TIME;
       return{id:'player_fish_cast',once:true,t:this.stateElapsed,fps,flip,scale:0.15,clock:'elapsed'};
     }
+    if((this.state==='FISHING_IDLE'||this.state==='BITE')&&AS&&AS.anim('player_fish_idle')){
+      return{id:'player_fish_idle',once:false,t:0,flip,scale:0.15};
+    }
+    if(this.state!=='FIGHT')return null;
     if(AS&&AS.anim('player_fish_loop')){
-      const fps=this.state==='FIGHT'?10:7;
-      return{id:'player_fish_loop',once:false,t:this.stateElapsed,fps,flip,scale:0.15,clock:'elapsed'};
+      return{id:'player_fish_loop',once:false,t:this.stateElapsed,fps:10,flip,scale:0.15,clock:'elapsed'};
     }
     return null;
   }
