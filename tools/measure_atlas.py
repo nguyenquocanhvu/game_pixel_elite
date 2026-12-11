@@ -28,9 +28,53 @@ DEER_LAYOUT = {
     "animal_deer_look": 3,
     "animal_deer_settle": 4,
 }
-DEER_ROW_OFFSETS = [0, 324, 612, 910, 1212]
-DEER_ROW_HEIGHTS = [324, 288, 298, 302, 300]
-DEER_ROW_FRAME_COUNTS = [4, 8, 8, 8, 4]
+RABBIT_LAYOUT = {
+    "animal_rabbit_idle": 0,
+    "animal_rabbit_walk": 1,
+    "animal_rabbit_run": 2,
+    "animal_rabbit_look": 3,
+    "animal_rabbit_settle": 4,
+}
+ANIMAL_GRID_LAYOUT = {**DEER_LAYOUT, **RABBIT_LAYOUT}
+ANIMAL_ROW_OFFSETS = [0, 324, 612, 910, 1212]
+ANIMAL_ROW_HEIGHTS = [324, 288, 298, 302, 300]
+ANIMAL_ROW_FRAME_COUNTS = [4, 8, 8, 8, 4]
+NPC_GRID_CELL_SIZES = {
+    f"npc/npc_character_sheet_{sheet:02}.webp": cell_size
+    for sheet, cell_size in {
+        1: (189, 168),
+        2: (176, 176),
+        3: (176, 176),
+        4: (208, 156),
+        5: (176, 176),
+        6: (176, 176),
+        7: (208, 156),
+    }.items()
+}
+PLAYER_GRID_LAYOUTS = {
+    f"player/player_character_sheet_{sheet:02}.webp": layout
+    for sheet, layout in {
+        1: (8, 4, 352, 352, [4] * 8),
+        2: (2, 8, 512, 512, [8, 8]),
+        3: (1, 8, 704, 704, [8]),
+        4: (8, 8, 256, 256, [8] * 8),
+        5: (1, 8, 704, 704, [8]),
+        6: (1, 8, 704, 704, [8]),
+        7: (2, 8, 512, 512, [8, 8]),
+        8: (1, 8, 704, 704, [8]),
+        9: (2, 8, 512, 512, [8, 8]),
+    }.items()
+}
+EIGHT_BY_FOUR_LAYOUTS = {
+    "animals/chicken_sprite_sheet.webp": (168, 189),
+    "animals/fox_sprite_sheet.webp": (168, 189),
+    "animals/animal_sprite_sheet_07.webp": (168, 189),
+    "npc/monster_creature_sheet.webp": (168, 189),
+}
+AQUATIC_STRIPS = {
+    *(f"animals/animal_sprite_sheet_{sheet:02}.webp" for sheet in range(1, 6)),
+    "animals/aquatic_creature_swim_sheet.webp",
+}
 
 
 def frame_cell(
@@ -52,19 +96,19 @@ def frame_cell(
             anchor_y = fay[index] if fay and index < len(fay) else entry.get("ay", 704)
         return column * 704, 0, 704, 704, anchor_x, anchor_y
 
-    if asset_id in DEER_LAYOUT:
-        row = DEER_LAYOUT[asset_id]
-        column = index % DEER_ROW_FRAME_COUNTS[row]
+    if asset_id in DEER_LAYOUT or asset_id in RABBIT_LAYOUT:
+        row = DEER_LAYOUT.get(asset_id, RABBIT_LAYOUT.get(asset_id))
+        column = index % ANIMAL_ROW_FRAME_COUNTS[row]
         x, y, width, height = rect
         cell_x = column * 336
-        cell_y = DEER_ROW_OFFSETS[row]
+        cell_y = ANIMAL_ROW_OFFSETS[row]
         if isinstance(entry.get("frames"), list):
             source_frame = entry["frames"][index]
             anchor_x = x + (source_frame[4] if len(source_frame) > 4 else width / 2)
             anchor_y = y + (source_frame[5] if len(source_frame) > 5 else height)
         else:
-            anchor_x, anchor_y = cell_x + 168, cell_y + DEER_ROW_HEIGHTS[row]
-        return cell_x, cell_y, 336, DEER_ROW_HEIGHTS[row], anchor_x, anchor_y
+            anchor_x, anchor_y = cell_x + 168, cell_y + ANIMAL_ROW_HEIGHTS[row]
+        return cell_x, cell_y, 336, ANIMAL_ROW_HEIGHTS[row], anchor_x, anchor_y
 
     if (
         isinstance(entry.get("fw"), int)
@@ -319,7 +363,7 @@ def build_runtime_crops(
                 if isinstance(entry.get("fh"), int) and entry["fh"] > 1
                 else 0
                 if entry.get("src") == "player/player_character_sheet_03.webp"
-                else DEER_LAYOUT.get(asset_id)
+                else ANIMAL_GRID_LAYOUT.get(asset_id)
             )
             frame_column = (
                 cell_x // entry["fw"]
@@ -327,7 +371,7 @@ def build_runtime_crops(
                 else cell_x // 704
                 if entry.get("src") == "player/player_character_sheet_03.webp"
                 else index
-                if asset_id in DEER_LAYOUT
+                if asset_id in ANIMAL_GRID_LAYOUT
                 else None
             )
             calibrated.append(
@@ -389,7 +433,7 @@ def build_entity_metadata(
                 frame_row = (
                     cell_y // entry["fh"]
                     if isinstance(entry.get("fh"), int) and entry["fh"] > 1
-                    else DEER_LAYOUT.get(asset_id)
+                    else ANIMAL_GRID_LAYOUT.get(asset_id)
                 )
                 frame_column = (
                     cell_x // entry["fw"]
@@ -397,7 +441,7 @@ def build_entity_metadata(
                     else cell_x // 704
                     if entry.get("src") == "player/player_character_sheet_03.webp"
                     else index
-                    if asset_id in DEER_LAYOUT
+                    if asset_id in ANIMAL_GRID_LAYOUT
                     else None
                 )
                 frames.append(
@@ -428,7 +472,7 @@ def build_entity_metadata(
                         "offsetX": trim_x + trim_w / 2 - anchor_x,
                         "offsetY": trim_y + trim_h - anchor_y,
                         "sourceSizeKnown": (
-                            asset_id in DEER_LAYOUT
+                            asset_id in ANIMAL_GRID_LAYOUT
                             or source == "player/player_character_sheet_03.webp"
                             or (
                                 isinstance(entry.get("fw"), int)
@@ -472,7 +516,7 @@ def build_entity_metadata(
                 "frameHeight": frame_height,
                 "frameSizeMode": (
                     "sparse_grid"
-                    if asset_id in DEER_LAYOUT
+                    if asset_id in ANIMAL_GRID_LAYOUT
                     else "grid"
                     if uniform_grid or source == "player/player_character_sheet_03.webp"
                     else "per_frame_source_rect"
@@ -482,9 +526,13 @@ def build_entity_metadata(
                 "fps": entry.get("fps"),
                 "rows": (entry["n"] + entry["cols"] - 1) // entry["cols"]
                 if uniform_grid
+                else 5
+                if asset_id in ANIMAL_GRID_LAYOUT
                 else 1,
                 "columns": entry["cols"]
                 if uniform_grid
+                else 8
+                if asset_id in ANIMAL_GRID_LAYOUT
                 else len(frames),
                 "frames": frames,
             }
@@ -533,54 +581,69 @@ def build_entity_metadata(
                 if entity["source"] == source
             ],
         }
-        if source == "npc/npc_character_sheet_07.webp":
+        if source in NPC_GRID_CELL_SIZES:
+            cell_width, cell_height = NPC_GRID_CELL_SIZES[source]
             layout.update(
                 {
                     "layout": "uniform_grid",
-                    "rows": 12,
+                    "rows": 16,
                     "columns": 8,
-                    "cellWidth": 208,
-                    "cellHeight": 208,
-                    "rowFrameCounts": [8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 8],
+                    "cellWidth": cell_width,
+                    "cellHeight": cell_height,
+                    "rowFrameCounts": [8] * 8 + [4] * 7 + [8],
                 }
             )
-        elif source == "animals/deer_sprite_sheet.webp":
+        elif source in PLAYER_GRID_LAYOUTS:
+            rows, columns, cell_width, cell_height, row_frame_counts = PLAYER_GRID_LAYOUTS[source]
+            layout.update(
+                {
+                    "layout": "uniform_grid",
+                    "rows": rows,
+                    "columns": columns,
+                    "cellWidth": cell_width,
+                    "cellHeight": cell_height,
+                    "rowFrameCounts": row_frame_counts,
+                }
+            )
+        elif source in ("animals/deer_sprite_sheet.webp", "animals/rabbit_sprite_sheet.webp"):
+            species = "deer" if source == "animals/deer_sprite_sheet.webp" else "rabbit"
             layout.update(
                 {
                     "layout": "sparse_irregular_row_grid",
                     "rows": 5,
                     "columns": 8,
                     "cellWidth": 336,
-                    "rowOffsetsY": DEER_ROW_OFFSETS,
-                    "rowHeights": DEER_ROW_HEIGHTS,
-                    "rowFrameCounts": DEER_ROW_FRAME_COUNTS,
+                    "rowOffsetsY": ANIMAL_ROW_OFFSETS,
+                    "rowHeights": ANIMAL_ROW_HEIGHTS,
+                    "rowFrameCounts": ANIMAL_ROW_FRAME_COUNTS,
                     "rowAnimations": [
-                        ["animal_deer_idle"],
-                        ["animal_deer_walk"],
-                        ["animal_deer_run"],
-                        ["animal_deer_look"],
-                        ["animal_deer_settle"],
+                        [f"animal_{species}_idle"],
+                        [f"animal_{species}_walk"],
+                        [f"animal_{species}_run"],
+                        [f"animal_{species}_look"],
+                        [f"animal_{species}_settle"],
                     ],
                 }
             )
-        elif source == "player/player_character_sheet_08.webp":
+        elif source in EIGHT_BY_FOUR_LAYOUTS:
+            cell_width, cell_height = EIGHT_BY_FOUR_LAYOUTS[source]
             layout.update(
                 {
                     "layout": "uniform_grid",
-                    "rows": 1,
+                    "rows": 4,
                     "columns": 8,
-                    "cellWidth": 704,
-                    "cellHeight": 704,
+                    "cellWidth": cell_width,
+                    "cellHeight": cell_height,
+                    "rowFrameCounts": [8] * 4,
                 }
             )
-        elif source == "player/player_character_sheet_03.webp":
+        elif source in AQUATIC_STRIPS:
             layout.update(
                 {
-                    "layout": "uniform_grid",
+                    "layout": "irregular_frame_strip",
                     "rows": 1,
-                    "columns": 8,
-                    "cellWidth": 704,
-                    "cellHeight": 704,
+                    "columns": 12,
+                    "frameCount": 12,
                 }
             )
         source_layouts[source] = layout

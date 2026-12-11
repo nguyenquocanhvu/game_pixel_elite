@@ -472,8 +472,7 @@ function drawNpc(){
   let key,t=elapsed;
   if(npc.talking)key='moss_talk_'+dir;
   else if(npc.walk>0)key='moss_walk_'+dir;
-  else if(dir==='down')key='moss_idle';
-  else{key='moss_walk_'+dir;t=0;}
+  else key='moss_idle_'+dir;
   if(!SP.anim(ctx,key,t,p.x,p.y))character(npc.x,npc.y,dir,false,C.wood,C.woodDark);
   ctx.font='bold 9px ui-monospace,monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle=C.outline;
   ctx.strokeText(npc.name,Math.round(p.x),Math.round(p.y)-66);ctx.fillStyle='#a7f3d0';ctx.fillText(npc.name,Math.round(p.x),Math.round(p.y)-66);ctx.textAlign='left';
