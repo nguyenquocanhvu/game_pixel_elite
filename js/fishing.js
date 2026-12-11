@@ -31,7 +31,9 @@ function detectFrameTip(animId,frameIndex){
   const a=AS&&AS.anim(animId);
   if(!a||!a.im)return null;
   const e=a.e,im=a.im;
-  let frames=tipCache.get(im);
+  let byAnimation=tipCache.get(im);
+  if(!byAnimation){byAnimation=new Map();tipCache.set(im,byAnimation);}
+  let frames=byAnimation.get(animId);
   if(frames===undefined){
     try{
       const cv=document.createElement('canvas');
@@ -42,23 +44,41 @@ function detectFrameTip(animId,frameIndex){
       const pixels=c.getImageData(0,0,cv.width,cv.height).data;
       frames=new Array(e.n);
       for(let i=0;i<e.n;i++){
-        const ox=(i%e.cols)*e.fw,oy=Math.floor(i/e.cols)+(e.row0||0);
-        const y0=oy*e.fh+Math.floor(e.fh*0.28),y1=oy*e.fh+Math.floor(e.fh*0.92);
-        let minX=e.fw,maxX=-1,minY=0,maxY=0;
-        for(let y=y0;y<y1;y++){
-          for(let x=0;x<e.fw;x++){
-            const p=(y*cv.width+ox+x)*4;
+        const fr=e.frames&&e.frames[i];
+        const isObject=fr&&!Array.isArray(fr);
+        const gridX=(i%e.cols)*e.fw,gridY=(Math.floor(i/e.cols)+(e.row0||0))*e.fh;
+        const sourceX=isObject?fr.sx:fr?fr[0]:gridX;
+        const sourceY=isObject?fr.sy:fr?fr[1]:gridY;
+        const sourceW=isObject?fr.sw:fr?fr[2]:e.fw;
+        const sourceH=isObject?fr.sh:fr?fr[3]:e.fh;
+        const cellX=isObject?(fr.cellX!=null?fr.cellX:sourceX-(fr.spriteSourceSize?.x||0)):fr?((e.fw>1)?gridX:sourceX):gridX;
+        const cellY=isObject?(fr.cellY!=null?fr.cellY:sourceY-(fr.spriteSourceSize?.y||0)):fr?((e.fh>1)?gridY:sourceY):gridY;
+        const cellW=isObject?(fr.sourceSize?.w||e.fw):e.fw;
+        const left=sourceX,top=sourceY;
+        const right=Math.min(cv.width,left+sourceW),bottom=Math.min(cv.height,top+sourceH);
+        const y0=top+Math.floor(sourceH*0.28),y1=top+Math.floor(sourceH*0.92);
+        let minX=right,maxX=left-1,minY=bottom,maxY=top-1;
+        for(let y=y0;y<Math.min(y1,bottom);y++){
+          for(let x=left;x<right;x++){
+            const p=(y*cv.width+x)*4;
             if(pixels[p+3]<96)continue;
-            if(x<minX){minX=x;minY=y-oy*e.fh;}
-            if(x>maxX){maxX=x;maxY=y-oy*e.fh;}
+            if(x<minX){minX=x;minY=y;}
+            if(x>maxX){maxX=x;maxY=y;}
           }
         }
-        frames[i]=(e.ax-minX>maxX-e.ax)?{x:minX,y:minY}:{x:maxX,y:maxY};
+        const minLocalX=minX-cellX,maxLocalX=maxX-cellX;
+        const centerX=isObject
+          ?(fr.anchorX??fr.anchorSource?.x??(fr.sourceSize?.w||cellW)/2)
+          :(Array.isArray(fr)&&fr[4]!=null?fr[4]:(e.fax&&e.fax[i]!=null?e.fax[i]:(e.ax??cellW/2)));
+        frames[i]=(centerX-minLocalX>maxLocalX-centerX)
+          ?{x:minLocalX,y:minY-cellY}
+          :{x:maxLocalX,y:maxY-cellY};
       }
-    }catch(_err){
+    }catch(err){
+      console.warn(`Unable to measure fishing rod tip for ${animId}`,err);
       frames=null;
     }
-    tipCache.set(im,frames);
+    byAnimation.set(animId,frames);
   }
   return frames?frames[frameIndex%frames.length]||null:null;
 }
@@ -460,16 +480,11 @@ class FishingSystem{
       ?(api.screenPos(this.bobber.x,this.bobber.y).x<api.screenPos(player.x,player.y).x)
       :(player.sideDir==='left');
 
-    if(this.state==='CAST'&&AS&&AS.anim('player_fish_cast')){
-      const fps=AS.anim('player_fish_cast').e.n/CAST_TIME;
-      return{id:'player_fish_cast',once:true,t:this.stateElapsed,fps,flip,scale:0.15,clock:'elapsed'};
+    if((this.state==='CAST'||this.state==='FIGHT')&&AS&&AS.anim('player_fish_loop')){
+      return{id:'player_fish_loop',once:false,t:this.stateElapsed,fps:10,flip,scale:0.15,clock:'elapsed'};
     }
     if((this.state==='FISHING_IDLE'||this.state==='BITE')&&AS&&AS.anim('player_fish_idle')){
       return{id:'player_fish_idle',once:false,t:0,flip,scale:0.15};
-    }
-    if(this.state!=='FIGHT')return null;
-    if(AS&&AS.anim('player_fish_loop')){
-      return{id:'player_fish_loop',once:false,t:this.stateElapsed,fps:10,flip,scale:0.15,clock:'elapsed'};
     }
     return null;
   }
@@ -487,11 +502,18 @@ class FishingSystem{
     const frame=animAsset&&SP?SP.frame(animId,frameTime,pa&&pa.fps?pa.fps:undefined):null;
     const tip=frame?detectFrameTip(animId,frame.i):null;
     if(tip&&animAsset){
+      const e=animAsset.e,fr=e.frames&&e.frames[frame.i],isObject=fr&&!Array.isArray(fr);
+      const anchorX=isObject
+        ?(fr.anchorX??fr.anchorSource?.x??e.ax)
+        :(Array.isArray(fr)&&fr[4]!=null?fr[4]:(e.fax&&e.fax[frame.i]!=null?e.fax[frame.i]:e.ax));
+      const anchorY=isObject
+        ?(fr.anchorY??fr.anchorSource?.y??e.ay)
+        :(Array.isArray(fr)&&fr[5]!=null?fr[5]:(e.fay&&e.fay[frame.i]!=null?e.fay[frame.i]:e.ay));
       const scale=(pa&&pa.scale?pa.scale:0.15)/(animAsset.e.scale||1);
       const mirror=animAsset.e.faces==='left'?!flip:flip;   // sheets tagged faces:'left' are mirrored the other way round (see sprites.js)
       return{
-        x:pp.x+(mirror?animAsset.e.ax-tip.x:tip.x-animAsset.e.ax)*scale,
-        y:pp.y+(tip.y-animAsset.e.ay)*scale
+        x:pp.x+(mirror?anchorX-tip.x:tip.x-anchorX)*scale,
+        y:pp.y+(tip.y-anchorY)*scale
       };
     }
     const dir=flip?-1:1;
@@ -531,14 +553,14 @@ class FishingSystem{
 
     ctx.lineCap='round';
     ctx.strokeStyle='rgba(9,28,42,0.55)';
-    ctx.lineWidth=2.6;
+    ctx.lineWidth=1.8;
     ctx.beginPath();
     ctx.moveTo(tip.x,tip.y);
     ctx.quadraticCurveTo((tip.x+bp.x)*0.5,Math.max(tip.y,bp.y)+sag,bp.x,bp.y);
     ctx.stroke();
 
     ctx.strokeStyle=this.state==='FIGHT'&&this.tension>0.75?'#fca5a5':'rgba(244,248,255,0.92)';
-    ctx.lineWidth=1.1;
+    ctx.lineWidth=0.8;
     ctx.beginPath();
     ctx.moveTo(tip.x,tip.y);
     ctx.quadraticCurveTo((tip.x+bp.x)*0.5,Math.max(tip.y,bp.y)+sag,bp.x,bp.y);

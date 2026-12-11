@@ -136,7 +136,10 @@ function measureFrame(sheet,frame){
   return{
     sourceRect:bounds,
     cellRect:cell,
+    row:frame.row,
+    column:frame.column,
     sourceSize:frame.sourceSize||{w:cell.w,h:cell.h},
+    anchorSource:anchor,
     spriteSourceSize:local,
     pivot:{x:.5,y:1},
     anchorSource:anchor,

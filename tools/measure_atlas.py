@@ -21,6 +21,80 @@ except ImportError as exc:
 
 ROOT = Path(__file__).resolve().parents[1]
 ATLAS_JS = ROOT / "assets" / "atlas.js"
+DEER_LAYOUT = {
+    "animal_deer_idle": 0,
+    "animal_deer_walk": 1,
+    "animal_deer_run": 2,
+    "animal_deer_look": 3,
+    "animal_deer_settle": 4,
+}
+DEER_ROW_OFFSETS = [0, 324, 612, 910, 1212]
+DEER_ROW_HEIGHTS = [324, 288, 298, 302, 300]
+DEER_ROW_FRAME_COUNTS = [4, 8, 8, 8, 4]
+
+
+def frame_cell(
+    asset_id: str, entry: dict[str, Any], index: int, rect: list[int]
+) -> tuple[int, int, int, int, int, int]:
+    """Return cell origin/size and stable source anchor for a measured frame."""
+    if entry.get("src") == "player/player_character_sheet_03.webp":
+        x, y, width, height = rect
+        column = round(x / 704)
+        if isinstance(entry.get("frames"), list):
+            source_frame = entry["frames"][index]
+            anchor_x = x + (source_frame[4] if len(source_frame) > 4 else width / 2)
+            anchor_y = y + (source_frame[5] if len(source_frame) > 5 else height)
+        else:
+            fax, fay = entry.get("fax"), entry.get("fay")
+            anchor_x = column * 704 + (
+                fax[index] if fax and index < len(fax) else entry.get("ax", 352)
+            )
+            anchor_y = fay[index] if fay and index < len(fay) else entry.get("ay", 704)
+        return column * 704, 0, 704, 704, anchor_x, anchor_y
+
+    if asset_id in DEER_LAYOUT:
+        row = DEER_LAYOUT[asset_id]
+        column = index % DEER_ROW_FRAME_COUNTS[row]
+        x, y, width, height = rect
+        cell_x = column * 336
+        cell_y = DEER_ROW_OFFSETS[row]
+        if isinstance(entry.get("frames"), list):
+            source_frame = entry["frames"][index]
+            anchor_x = x + (source_frame[4] if len(source_frame) > 4 else width / 2)
+            anchor_y = y + (source_frame[5] if len(source_frame) > 5 else height)
+        else:
+            anchor_x, anchor_y = cell_x + 168, cell_y + DEER_ROW_HEIGHTS[row]
+        return cell_x, cell_y, 336, DEER_ROW_HEIGHTS[row], anchor_x, anchor_y
+
+    if (
+        isinstance(entry.get("fw"), int)
+        and entry["fw"] > 1
+        and isinstance(entry.get("fh"), int)
+        and entry["fh"] > 1
+        and isinstance(entry.get("cols"), int)
+        and entry["cols"] > 0
+    ):
+        cell_x = (index % entry["cols"]) * entry["fw"]
+        cell_y = (entry.get("row0", 0) + index // entry["cols"]) * entry["fh"]
+        fax, fay = entry.get("fax"), entry.get("fay")
+        if isinstance(entry.get("frames"), list):
+            source_frame = entry["frames"][index]
+            anchor_x = rect[0] + (source_frame[4] if len(source_frame) > 4 else entry["fw"] / 2)
+            anchor_y = rect[1] + (source_frame[5] if len(source_frame) > 5 else entry["fh"])
+        else:
+            anchor_x = cell_x + (fax[index] if fax and index < len(fax) else entry.get("ax", entry["fw"] / 2))
+            anchor_y = cell_y + (fay[index] if fay and index < len(fay) else entry.get("ay", entry["fh"]))
+        return cell_x, cell_y, entry["fw"], entry["fh"], anchor_x, anchor_y
+
+    x, y, width, height = rect
+    if isinstance(entry.get("frames"), list):
+        source_frame = entry["frames"][index]
+        anchor_x = x + (source_frame[4] if len(source_frame) > 4 else width / 2)
+        anchor_y = y + (source_frame[5] if len(source_frame) > 5 else height)
+    else:
+        anchor_x = x + entry.get("ax", width / 2)
+        anchor_y = y + entry.get("ay", height)
+    return x, y, width, height, anchor_x, anchor_y
 
 
 def load_atlas() -> dict[str, Any]:
@@ -235,24 +309,40 @@ def build_runtime_crops(
             if bounds is None:
                 continue
             x, y, width, height = bounds
-            if isinstance(entry.get("frames"), list):
-                cell_x, cell_y, cell_w, cell_h = frame["source_rect"]
-                anchor_x, anchor_y = entry["frames"][index][4:6]
-            else:
-                cell_x = (index % entry["cols"]) * entry["fw"]
-                cell_y = (entry.get("row0", 0) + index // entry["cols"]) * entry["fh"]
-                cell_w, cell_h = entry["fw"], entry["fh"]
-                fax, fay = entry.get("fax"), entry.get("fay")
-                anchor_x = fax[index] if fax and index < len(fax) else entry.get("ax", entry["fw"] / 2)
-                anchor_y = fay[index] if fay and index < len(fay) else entry.get("ay", entry["fh"])
+            cell_x, cell_y, cell_w, cell_h, anchor_abs_x, anchor_abs_y = frame_cell(
+                asset_id, entry, index, frame["source_rect"]
+            )
             trim_x, trim_y = x - cell_x, y - cell_y
+            anchor_x, anchor_y = anchor_abs_x - cell_x, anchor_abs_y - cell_y
+            frame_row = (
+                cell_y // entry["fh"]
+                if isinstance(entry.get("fh"), int) and entry["fh"] > 1
+                else 0
+                if entry.get("src") == "player/player_character_sheet_03.webp"
+                else DEER_LAYOUT.get(asset_id)
+            )
+            frame_column = (
+                cell_x // entry["fw"]
+                if isinstance(entry.get("fw"), int) and entry["fw"] > 1
+                else cell_x // 704
+                if entry.get("src") == "player/player_character_sheet_03.webp"
+                else index
+                if asset_id in DEER_LAYOUT
+                else None
+            )
             calibrated.append(
                 {
                     "sx": x,
                     "sy": y,
                     "sw": width,
                     "sh": height,
+                    "cellX": cell_x,
+                    "cellY": cell_y,
+                    "row": frame_row,
+                    "column": frame_column,
                     "sourceSize": {"w": cell_w, "h": cell_h},
+                    "anchorX": anchor_x,
+                    "anchorY": anchor_y,
                     "spriteSourceSize": {
                         "x": trim_x,
                         "y": trim_y,
@@ -284,39 +374,31 @@ def build_entity_metadata(
             measured_frames = inventory[group][asset_id]["frames"]
             frames: list[dict[str, Any]] = []
             for index, measured in enumerate(measured_frames):
-                cell_x, cell_y, cell_w, cell_h = measured["source_rect"]
-                if isinstance(entry.get("frames"), list):
-                    source_frame = entry["frames"][index]
-                    anchor_x = source_frame[4] if len(source_frame) > 4 else cell_w / 2
-                    anchor_y = source_frame[5] if len(source_frame) > 5 else cell_h
-                elif all(
-                    isinstance(entry.get(key), int)
-                    for key in ("fw", "fh", "cols", "n")
-                ):
-                    cell_x = (index % entry["cols"]) * entry["fw"]
-                    cell_y = (entry.get("row0", 0) + index // entry["cols"]) * entry["fh"]
-                    cell_w, cell_h = entry["fw"], entry["fh"]
-                    fax, fay = entry.get("fax"), entry.get("fay")
-                    anchor_x = (
-                        fax[index]
-                        if fax and index < len(fax)
-                        else entry.get("ax", cell_w / 2)
-                    )
-                    anchor_y = (
-                        fay[index]
-                        if fay and index < len(fay)
-                        else entry.get("ay", cell_h)
-                    )
-                else:
-                    anchor_x = entry.get("ax", cell_w / 2)
-                    anchor_y = entry.get("ay", cell_h)
-
+                rect = measured["source_rect"]
+                cell_x, cell_y, cell_w, cell_h, anchor_abs_x, anchor_abs_y = frame_cell(
+                    asset_id, entry, index, rect
+                )
                 bounds = measured["alpha_bounds"] or measured["source_rect"]
                 trim_x, trim_y, trim_w, trim_h = (
                     bounds[0] - cell_x,
                     bounds[1] - cell_y,
                     bounds[2],
                     bounds[3],
+                )
+                anchor_x, anchor_y = anchor_abs_x - cell_x, anchor_abs_y - cell_y
+                frame_row = (
+                    cell_y // entry["fh"]
+                    if isinstance(entry.get("fh"), int) and entry["fh"] > 1
+                    else DEER_LAYOUT.get(asset_id)
+                )
+                frame_column = (
+                    cell_x // entry["fw"]
+                    if isinstance(entry.get("fw"), int) and entry["fw"] > 1
+                    else cell_x // 704
+                    if entry.get("src") == "player/player_character_sheet_03.webp"
+                    else index
+                    if asset_id in DEER_LAYOUT
+                    else None
                 )
                 frames.append(
                     {
@@ -332,6 +414,8 @@ def build_entity_metadata(
                             "w": cell_w,
                             "h": cell_h,
                         },
+                        "row": frame_row,
+                        "column": frame_column,
                         "sourceSize": {"w": cell_w, "h": cell_h},
                         "spriteSourceSize": {
                             "x": trim_x,
@@ -344,56 +428,167 @@ def build_entity_metadata(
                         "offsetX": trim_x + trim_w / 2 - anchor_x,
                         "offsetY": trim_y + trim_h - anchor_y,
                         "sourceSizeKnown": (
-                            isinstance(entry.get("fw"), int)
-                            and entry["fw"] > 1
-                            and isinstance(entry.get("fh"), int)
-                            and entry["fh"] > 1
+                            asset_id in DEER_LAYOUT
+                            or source == "player/player_character_sheet_03.webp"
+                            or (
+                                isinstance(entry.get("fw"), int)
+                                and entry["fw"] > 1
+                                and isinstance(entry.get("fh"), int)
+                                and entry["fh"] > 1
+                            )
                         ),
                     }
                 )
+            uniform_grid = (
+                isinstance(entry.get("fw"), int)
+                and entry["fw"] > 1
+                and isinstance(entry.get("fh"), int)
+                and entry["fh"] > 1
+                and isinstance(entry.get("cols"), int)
+                and entry["cols"] > 1
+            )
+            frame_width = (
+                entry["fw"]
+                if uniform_grid
+                else round(
+                    sorted(frame["sourceSize"]["w"] for frame in frames)[len(frames) // 2]
+                )
+                if frames
+                else None
+            )
+            frame_height = (
+                entry["fh"]
+                if uniform_grid
+                else round(
+                    sorted(frame["sourceSize"]["h"] for frame in frames)[len(frames) // 2]
+                )
+                if frames
+                else None
+            )
             entities[group][asset_id] = {
                 "source": source,
                 "scale": entry.get("scale", 1),
-                "frameWidth": entry.get("fw")
-                if isinstance(entry.get("fw"), int) and entry["fw"] > 1
-                else round(
-                    sorted(frame["sourceSize"]["w"] for frame in frames)[
-                        len(frames) // 2
-                    ]
-                )
-                if frames
-                else None,
-                "frameHeight": entry.get("fh")
-                if isinstance(entry.get("fh"), int) and entry["fh"] > 1
-                else round(
-                    sorted(frame["sourceSize"]["h"] for frame in frames)[
-                        len(frames) // 2
-                    ]
-                )
-                if frames
-                else None,
+                "frameWidth": frame_width,
+                "frameHeight": frame_height,
                 "frameSizeMode": (
-                    "grid"
-                    if isinstance(entry.get("fw"), int)
-                    and entry["fw"] > 1
-                    and isinstance(entry.get("fh"), int)
-                    and entry["fh"] > 1
+                    "sparse_grid"
+                    if asset_id in DEER_LAYOUT
+                    else "grid"
+                    if uniform_grid or source == "player/player_character_sheet_03.webp"
                     else "per_frame_source_rect"
                 ),
                 "frameCount": len(frames),
                 "mode": entry.get("mode", "still"),
                 "fps": entry.get("fps"),
+                "rows": (entry["n"] + entry["cols"] - 1) // entry["cols"]
+                if uniform_grid
+                else 1,
+                "columns": entry["cols"]
+                if uniform_grid
+                else len(frames),
                 "frames": frames,
             }
+    source_layouts: dict[str, dict[str, Any]] = {}
     sources.update(
         str(path.relative_to(ROOT / "assets"))
         for path in (ROOT / "assets").rglob("*")
         if path.is_file() and path.suffix.lower() in {".png", ".webp", ".jpg", ".jpeg"}
     )
+    for source in sorted(sources):
+        source_path = ROOT / "assets" / source
+        matching = [
+            entity
+            for group in entities.values()
+            for entity in group.values()
+            if entity["source"] == source
+        ]
+        if matching:
+            dimensions = inventory["stills"].get(next(
+                (asset_id for asset_id, entity in atlas.get("stills", {}).items() if entity.get("src") == source),
+                ""
+            ), {}).get("dimensions") or inventory["anims"].get(next(
+                (asset_id for asset_id, entity in atlas.get("anims", {}).items() if entity.get("src") == source),
+                ""
+            ), {}).get("dimensions")
+        else:
+            dimensions = None
+        if not dimensions and source_path.is_file():
+            with Image.open(source_path) as source_image:
+                dimensions = list(source_image.size)
+        layout: dict[str, Any] = {
+            "dimensions": dimensions,
+            "kind": "packed_atlas" if "_atlas_01." in source else "source_sheet",
+            "animations": [
+                {
+                    "id": asset_id,
+                    "rows": entity["rows"],
+                    "columns": entity["columns"],
+                    "frameWidth": entity["frameWidth"],
+                    "frameHeight": entity["frameHeight"],
+                    "frameCount": entity["frameCount"],
+                    "frameSizeMode": entity["frameSizeMode"],
+                }
+                for group in entities.values()
+                for asset_id, entity in group.items()
+                if entity["source"] == source
+            ],
+        }
+        if source == "npc/npc_character_sheet_07.webp":
+            layout.update(
+                {
+                    "layout": "uniform_grid",
+                    "rows": 12,
+                    "columns": 8,
+                    "cellWidth": 208,
+                    "cellHeight": 208,
+                    "rowFrameCounts": [8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 8],
+                }
+            )
+        elif source == "animals/deer_sprite_sheet.webp":
+            layout.update(
+                {
+                    "layout": "sparse_irregular_row_grid",
+                    "rows": 5,
+                    "columns": 8,
+                    "cellWidth": 336,
+                    "rowOffsetsY": DEER_ROW_OFFSETS,
+                    "rowHeights": DEER_ROW_HEIGHTS,
+                    "rowFrameCounts": DEER_ROW_FRAME_COUNTS,
+                    "rowAnimations": [
+                        ["animal_deer_idle"],
+                        ["animal_deer_walk"],
+                        ["animal_deer_run"],
+                        ["animal_deer_look"],
+                        ["animal_deer_settle"],
+                    ],
+                }
+            )
+        elif source == "player/player_character_sheet_08.webp":
+            layout.update(
+                {
+                    "layout": "uniform_grid",
+                    "rows": 1,
+                    "columns": 8,
+                    "cellWidth": 704,
+                    "cellHeight": 704,
+                }
+            )
+        elif source == "player/player_character_sheet_03.webp":
+            layout.update(
+                {
+                    "layout": "uniform_grid",
+                    "rows": 1,
+                    "columns": 8,
+                    "cellWidth": 704,
+                    "cellHeight": 704,
+                }
+            )
+        source_layouts[source] = layout
     return {
         "schema_version": 1,
         "anchor_convention": "bottom_center",
         "sources": sorted(sources),
+        "sheet_layouts": source_layouts,
         "entities": entities,
     }
 
