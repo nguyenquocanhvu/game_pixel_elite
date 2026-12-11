@@ -755,8 +755,9 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     },
     {
       "schema_version": "1.0",
@@ -811,8 +812,9 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     },
     {
       "schema_version": "1.0",
@@ -981,8 +983,9 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     },
     {
       "schema_version": "1.0",
@@ -1018,8 +1021,9 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     },
     {
       "schema_version": "1.0",
@@ -1074,8 +1078,9 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     },
     {
       "schema_version": "1.0",
@@ -1111,8 +1116,9 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     },
     {
       "schema_version": "1.0",
@@ -1281,8 +1287,9 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     },
     {
       "schema_version": "1.0",
@@ -1470,8 +1477,9 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     },
     {
       "schema_version": "1.0",
@@ -1507,8 +1515,9 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     },
     {
       "schema_version": "1.0",
@@ -1544,8 +1553,9 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     },
     {
       "schema_version": "1.0",
@@ -1600,9 +1610,11 @@
       "notes": [
         "Each optimized source spritesheet is preserved intact as one atlas region.",
         "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
-        "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
-      ]
+        "Packed regions are whole source sheets; measured per-frame trims, pivots, and scales are in entity_sprite_metadata.json."
+      ],
+      "entity_metadata_file": "entity_sprite_metadata.json"
     }
   ],
-  "frame_geometry_policy": "Atlas JSON regions are exact source-sheet rectangles. Internal frame grids are not declared by the supplied metadata; frame dimensions/pivots are not fabricated."
+  "frame_geometry_policy": "Packed atlas JSON regions retain exact whole-source-sheet rectangles; measured per-frame alpha trims, bottom-center pivots, and runtime scales are in entity_sprite_metadata.json.",
+  "entity_metadata_file": "entity_sprite_metadata.json"
 }

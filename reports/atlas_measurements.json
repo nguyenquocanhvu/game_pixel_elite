@@ -2,7 +2,7 @@
   "schema_version": 1,
   "alpha_threshold": 0,
   "visual_alpha_threshold": 16,
-  "json_file_count": 14,
+  "json_file_count": 15,
   "atlas_entry_counts": {
     "stills": 724,
     "anims": 231
@@ -98,7 +98,7 @@
       "region_count": 2
     }
   },
-  "runtime_crop_animation_count": 198,
+  "runtime_crop_animation_count": 231,
   "errors": [],
   "inventory": {
     "stills": {

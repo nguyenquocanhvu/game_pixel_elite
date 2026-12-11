@@ -487,7 +487,7 @@ class FishingSystem{
     const frame=animAsset&&SP?SP.frame(animId,frameTime,pa&&pa.fps?pa.fps:undefined):null;
     const tip=frame?detectFrameTip(animId,frame.i):null;
     if(tip&&animAsset){
-      const scale=(pa&&pa.scale?pa.scale:0.1)/(animAsset.e.scale||1);
+      const scale=(pa&&pa.scale?pa.scale:0.15)/(animAsset.e.scale||1);
       const mirror=animAsset.e.faces==='left'?!flip:flip;   // sheets tagged faces:'left' are mirrored the other way round (see sprites.js)
       return{
         x:pp.x+(mirror?animAsset.e.ax-tip.x:tip.x-animAsset.e.ax)*scale,
@@ -582,7 +582,7 @@ class FishingSystem{
     const pxX=74,pxY=136;
     if(SP){
       SP.shadow(c,pxX,pxY,15);
-      SP.anim(c,activeAnim,elapsed,pxX,pxY,{flip:false,scale:.1});
+      SP.anim(c,activeAnim,elapsed,pxX,pxY,{flip:false,scale:.15});
     }
     c.fillStyle='#4ade80';c.font='bold 10px ui-monospace,monospace';
     c.fillText(activeAnim,16,158);

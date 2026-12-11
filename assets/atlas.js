@@ -524,8 +524,9 @@ for(const [id,e] of Object.entries(A.stills)){
   else if(id.startsWith('flora_')){const target=id==='flora_fern_small'?24:id==='flora_fern_large'?30:28;e.scale=e.sh/target;}
 }
 // Measured alpha-height scales: all player actions and NPCs target a 48px body, regardless of source cell padding.
-const playerScale={"player_walk_down":1.317708,"player_walk_down_left":1.317708,"player_walk_left":1.3125,"player_walk_up_left":1.309896,"player_walk_up":1.317708,"player_walk_up_right":1.307292,"player_walk_right":1.307292,"player_walk_down_right":1.309896,"player_fish_cast":1.356,"player_fish_loop":1.356,"player_attack_sword":1.308594,"player_idle_down":1.317708,"player_idle_down_left":1.317708,"player_idle_left":1.3125,"player_idle_up_left":1.307292,"player_idle_up":1.317708,"player_idle_up_right":1.307292,"player_idle_right":1.307292,"player_idle_down_right":1.3125};
+const playerScale={"player_walk_down":1.317708,"player_walk_down_left":1.317708,"player_walk_left":1.3125,"player_walk_up_left":1.309896,"player_walk_up":1.317708,"player_walk_up_right":1.307292,"player_walk_right":1.307292,"player_walk_down_right":1.309896,"player_fish_cast":1.895313,"player_fish_loop":1.895313,"player_attack_sword":1.026042,"player_idle_down":1.317708,"player_idle_down_left":1.317708,"player_idle_left":1.3125,"player_idle_up_left":1.307292,"player_idle_up":1.317708,"player_idle_up_right":1.307292,"player_idle_right":1.307292,"player_idle_down_right":1.3125};
 for(const [id,scale] of Object.entries(playerScale))if(A.anims[id])A.anims[id].scale=scale;
+for(const id of ['player_idle_staff','player_fish_rod'])if(A.anims[id])A.anims[id].scale=2.2;
 // Pixel-measured alpha crops. Keep the existing per-frame foot pivot while
 // cropping each action to its own bounds and normalizing it to the idle height.
 const actionCrops={
@@ -545,13 +546,8 @@ for(const [id,boxes] of Object.entries(actionCrops)){
     const footY=(e.fay&&e.fay[i]!=null?e.fay[i]:e.ay)+row*e.fh-y;
     return[x,y,w,h,footX,footY];
   });
-  e.fs=boxes.map(box=>median/box[3]);
   const callerScale=id.startsWith('player_gather')||id==='player_harvest'?64/e.fw:.125;
   e.scale=callerScale*median/48;
-}
-const fishingFrameHeights=[589,594,662,594,595,595,578,590],fishingFrameHeight=594;
-for(const id of ['player_fish_cast','player_fish_loop']){
-  if(A.anims[id])A.anims[id].fs=fishingFrameHeights.map(height=>fishingFrameHeight/height);
 }
 const npcScale={"npc_sheet_01_row_00":3.395833,"npc_sheet_01_row_01":3.416667,"npc_sheet_01_row_02":3.416667,"npc_sheet_01_row_03":3.395833,"npc_sheet_01_row_04":3.416667,"npc_sheet_01_row_05":3.40625,"npc_sheet_01_row_06":3.395833,"npc_sheet_01_row_07":3.395833,"npc_sheet_01_row_08":3.395833,"npc_sheet_01_row_09":3.395833,"npc_sheet_01_row_10":3.4375,"npc_sheet_01_row_11":3.385417,"npc_sheet_01_row_12":3.375,"npc_sheet_01_row_13":3.416667,"npc_sheet_01_row_14":3.375,"npc_sheet_01_row_15":3.395833,"npc_sheet_02_row_00":3.604167,"npc_sheet_02_row_01":3.5625,"npc_sheet_02_row_02":3.5625,"npc_sheet_02_row_03":3.5625,"npc_sheet_02_row_04":3.604167,"npc_sheet_02_row_05":3.5625,"npc_sheet_02_row_06":3.5625,"npc_sheet_02_row_07":3.645833,"npc_sheet_02_row_08":3.604167,"npc_sheet_02_row_09":3.625,"npc_sheet_02_row_10":3.5625,"npc_sheet_02_row_11":3.583333,"npc_sheet_02_row_12":3.583333,"npc_sheet_02_row_13":3.583333,"npc_sheet_02_row_14":3.604167,"npc_sheet_02_row_15":3.625,"npc_sheet_03_row_00":3.583333,"npc_sheet_03_row_01":3.583333,"npc_sheet_03_row_02":3.5625,"npc_sheet_03_row_03":3.5625,"npc_sheet_03_row_04":3.604167,"npc_sheet_03_row_05":3.5625,"npc_sheet_03_row_06":3.541667,"npc_sheet_03_row_07":3.604167,"npc_sheet_03_row_08":3.583333,"npc_sheet_03_row_09":3.604167,"npc_sheet_03_row_10":3.583333,"npc_sheet_03_row_11":3.604167,"npc_sheet_03_row_12":3.583333,"npc_sheet_03_row_13":3.604167,"npc_sheet_03_row_14":3.583333,"npc_sheet_03_row_15":3.604167,"npc_sheet_04_row_00":4.333333,"npc_sheet_04_row_01":4.333333,"npc_sheet_04_row_02":4.229167,"npc_sheet_04_row_03":4.333333,"npc_sheet_04_row_04":4.333333,"npc_sheet_04_row_05":4.260417,"npc_sheet_04_row_06":4.333333,"npc_sheet_04_row_07":4.333333,"npc_sheet_04_row_08":4.229167,"npc_sheet_04_row_09":4.333333,"npc_sheet_04_row_10":4.333333,"npc_sheet_04_row_11":4.270833,"npc_sheet_05_row_00":3.614583,"npc_sheet_05_row_01":3.552083,"npc_sheet_05_row_02":3.541667,"npc_sheet_05_row_03":3.5625,"npc_sheet_05_row_04":3.604167,"npc_sheet_05_row_05":3.5625,"npc_sheet_05_row_06":3.541667,"npc_sheet_05_row_07":3.604167,"npc_sheet_05_row_08":3.625,"npc_sheet_05_row_09":3.604167,"npc_sheet_05_row_10":3.583333,"npc_sheet_05_row_11":3.583333,"npc_sheet_05_row_12":3.604167,"npc_sheet_05_row_13":3.583333,"npc_sheet_05_row_14":3.5625,"npc_sheet_05_row_15":3.625,"npc_sheet_06_row_00":3.604167,"npc_sheet_06_row_01":3.604167,"npc_sheet_06_row_02":3.541667,"npc_sheet_06_row_03":3.625,"npc_sheet_06_row_04":3.604167,"npc_sheet_06_row_05":3.583333,"npc_sheet_06_row_06":3.541667,"npc_sheet_06_row_07":3.625,"npc_sheet_06_row_08":3.604167,"npc_sheet_06_row_09":3.583333,"npc_sheet_06_row_10":3.583333,"npc_sheet_06_row_11":3.604167,"npc_sheet_06_row_12":3.625,"npc_sheet_06_row_13":3.614583,"npc_sheet_06_row_14":3.583333,"npc_sheet_06_row_15":3.604167,"npc_sheet_07_row_00":4.333333,"npc_sheet_07_row_01":4.333333,"npc_sheet_07_row_02":4.229167,"npc_sheet_07_row_03":4.333333,"npc_sheet_07_row_04":4.333333,"npc_sheet_07_row_05":4.260417,"npc_sheet_07_row_06":4.333333,"npc_sheet_07_row_07":4.333333,"npc_sheet_07_row_08":4.229167,"npc_sheet_07_row_09":4.333333,"npc_sheet_07_row_10":4.333333,"npc_sheet_07_row_11":4.270833,"moss_walk_down":4.333333,"moss_walk_left":4.333333,"moss_walk_up":4.229167,"moss_walk_right":4.333333,"moss_talk_down":4.333333,"moss_talk_left":4.260417,"moss_talk_up":4.333333,"moss_talk_right":4.333333,"moss_idle":4.229167,"npc_angler_finn_idle":3.604167,"npc_angler_finn_walk":3.604167,"npc_angler_finn_talk":3.604167,"npc_angler_finn_fishing":3.604167,"npc_female_idle_down":3.583333,"npc_female_idle_left":3.583333,"npc_female_idle_up":3.583333,"npc_female_idle_right":3.583333,"npc_female_walk_down":3.583333,"npc_female_walk_left":3.5625,"npc_female_walk_up":3.604167,"npc_female_walk_right":3.541667,"npc_female_talk_down":3.604167,"npc_female_talk_left":3.604167,"npc_female_talk_up":3.604167,"npc_female_talk_right":3.604167,"npc_female_run_down":3.583333,"npc_female_run_left":3.5625,"npc_female_run_up":3.604167,"npc_female_run_right":3.541667,"npc_male_walk_down":3.395833,"npc_male_walk_left":3.416667,"npc_male_walk_up":3.416667,"npc_male_walk_right":3.395833,"npc_male_talk_down":3.416667,"npc_male_talk_left":3.40625,"npc_male_talk_up":3.395833,"npc_male_talk_right":3.395833,"npc_male_idle_down":3.395833,"npc_male_idle_left":3.395833,"npc_male_idle_up":3.4375,"npc_male_idle_right":3.385417,"npc_male_run_down":3.395833,"npc_male_run_left":3.416667,"npc_male_run_up":3.416667,"npc_male_run_right":3.395833};
 for(const [id,scale] of Object.entries(npcScale))if(A.anims[id])A.anims[id].scale=scale;
@@ -580,7 +576,6 @@ if(A.anims.bush_berry_sway){
   const e=A.anims.bush_berry_sway,heights=berryFrames.map(frame=>frame[3]).sort((a,b)=>a-b);
   const median=(heights[3]+heights[4])/2;
   e.frames=berryFrames;
-  e.fs=berryFrames.map(frame=>median/frame[3]);
   e.scale=median/50;
 }
 // Tree visible heights are staged (small 112px, medium 135px, large 165px); World Tree / ancient canopy are 160 / 130px.
@@ -589,11 +584,17 @@ if(A.anims.tree_medium_sway)A.anims.tree_medium_sway.scale=331/135;
 if(A.anims.tree_large_sway)A.anims.tree_large_sway.scale=492/165;
 if(A.anims.world_tree_awake)A.anims.world_tree_awake.scale=1.25*185/160;
 if(A.anims.world_tree_idle)A.anims.world_tree_idle.scale=184/130;
-// Animal scales use measured explicit frame heights and the actual render scales used by game.js.
+// Calibrate one pixel scale per species from its normal locomotion/idle state.
 const animalTarget={deer:52,rabbit:27,fox:27,chicken:26,boar:52,aquatic_01:26,aquatic_02:30,fish_green:24,fish_blue:24,fish_silver:24,fish_gold:24};
 const animalCaller={deer:.28,rabbit:.26,fox:.30,chicken:.32,boar:.42,aquatic_01:.22,aquatic_02:.22,fish_green:.22,fish_blue:.22,fish_silver:.22,fish_gold:.22};
+const animalReference={deer:'animal_deer_walk',rabbit:'animal_rabbit_walk',fox:'animal_fox_walk',chicken:'animal_chicken_walk',boar:'animal_boar_idle',aquatic_01:'animal_aquatic_01_swim',aquatic_02:'animal_aquatic_02_swim',fish_green:'animal_fish_green_swim',fish_blue:'animal_fish_blue_swim',fish_silver:'animal_fish_silver_swim',fish_gold:'animal_fish_gold_swim'};
+const animalScale={};
+for(const [species,id] of Object.entries(animalReference)){
+  const reference=A.anims[id],heights=reference&&reference.frames?reference.frames.map(frame=>frame[3]).sort((a,b)=>a-b):[];
+  if(heights.length)animalScale[species]=animalCaller[species]*heights[Math.floor(heights.length/2)]/animalTarget[species];
+}
 for(const [id,e] of Object.entries(A.anims)){
-  let species=null,target=null,caller=null;
+  let species=null;
   if(id.startsWith('animal_deer_'))species='deer';
   else if(id.startsWith('animal_rabbit_'))species='rabbit';
   else if(id.startsWith('animal_fox_'))species='fox';
@@ -605,12 +606,10 @@ for(const [id,e] of Object.entries(A.anims)){
   else if(id.startsWith('animal_fish_blue_'))species='fish_blue';
   else if(id.startsWith('animal_fish_silver_'))species='fish_silver';
   else if(id.startsWith('animal_fish_gold_'))species='fish_gold';
-  if(species&&Array.isArray(e.frames)&&e.frames.length){
-    const heights=e.frames.map(fr=>fr[3]).sort((a,b)=>a-b),h=heights[Math.floor(heights.length/2)];
-    e.scale=animalCaller[species]*h/animalTarget[species];
-    e.fs=e.frames.map(fr=>h/fr[3]);
-  }
+  if(species&&animalScale[species])e.scale=animalScale[species];
 }
+// Frame height varies naturally with pose; never compensate with per-frame scaling.
+for(const e of Object.values(A.anims))delete e.fs;
 // Rebuild key aliases after calibration so they inherit the measured base scales.
 idleRows.forEach((dir,i)=>aliasAnim('player_idle_'+dir,'player_sheet_01_row_'+String(i).padStart(2,'0')));
 aliasAnim('player_walk_side','player_walk_right');

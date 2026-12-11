@@ -44,7 +44,13 @@ function load(id,entry){
       const isCrop=Number.isInteger(e.sx)&&Number.isInteger(e.sy)&&Number.isInteger(e.sw)&&Number.isInteger(e.sh);
       const badW=isCrop?(e.sx<0||e.sw<=0||e.sx+e.sw>im.naturalWidth):(isAnim?requiredW>im.naturalWidth:e.w?im.naturalWidth!==e.w:false);
       const badH=isCrop?(e.sy<0||e.sh<=0||e.sy+e.sh>im.naturalHeight):(isAnim?requiredH>im.naturalHeight:e.h?im.naturalHeight!==e.h:false);
-      const badFrames=Array.isArray(e.frames)&&e.frames.some(fr=>!Array.isArray(fr)||fr.length<6||fr[0]<0||fr[1]<0||fr[2]<=0||fr[3]<=0||fr[0]+fr[2]>im.naturalWidth||fr[1]+fr[3]>im.naturalHeight);
+      const badFrames=Array.isArray(e.frames)&&e.frames.some(fr=>{
+        const [sx,sy,sw,sh]=Array.isArray(fr)?fr:[fr.sx,fr.sy,fr.sw,fr.sh];
+        const hasAnchor=Array.isArray(fr)
+          ?fr.length>=6&&Number.isFinite(fr[4])&&Number.isFinite(fr[5])
+          :Number.isFinite(fr.offsetX)&&Number.isFinite(fr.offsetY)&&fr.pivotX===0.5&&fr.pivotY===1;
+        return !hasAnchor||![sx,sy,sw,sh].every(Number.isFinite)||sx<0||sy<0||sw<=0||sh<=0||sx+sw>im.naturalWidth||sy+sh>im.naturalHeight;
+      });
       if(!im.naturalWidth||!im.naturalHeight||badW||badH||badFrames){
         A.failed.push(id+' (size mismatch)');
         console.warn('[assets] invalid size',id,{required:[requiredW,requiredH],actual:[im.naturalWidth,im.naturalHeight]});

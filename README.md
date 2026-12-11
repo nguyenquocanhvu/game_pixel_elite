@@ -41,4 +41,6 @@ python3 -m pip install -r tools/requirements.txt
 python3 tools/measure_atlas.py
 ```
 
-The generated report is written to `reports/atlas_measurements.json`; runtime crops are written to `assets/atlas_frame_crops.js`.
+The generated report is written to `reports/atlas_measurements.json`, runtime crops to `assets/atlas_frame_crops.js`, and measured trim/pivot metadata to `assets/entity_sprite_metadata.json`.
+
+Open `tools/sprite-auditor.html` in a browser to audit all source sprite sheets and packed atlas images with Canvas 2D. When hosted, use **Audit project assets**; with `file://`, load `assets/entity_sprite_metadata.json` and select the `assets/` folder. The browser utility exports refreshed frame metadata and a source-image audit report.

@@ -180,7 +180,7 @@
   "background_pixels_made_transparent": 1174059,
   "background_processing": "Only two opaque terrain sheets had border-connected charcoal background made transparent.",
   "lossless_validation": "All optimized WebP images pixel-validated against the cleaned source RGBA images. Every atlas region crop pixel-validated against its corresponding WebP asset. Player and NPC atlases were additionally re-encoded to lossless WebP and pixel-verified.",
-  "atlas_mapping_scope": "Each complete source spritesheet is packed intact as one region. Internal frame grid/count and per-frame pivots are not inferred. frame_count=1 describes the packed sheet region only.",
+  "atlas_mapping_scope": "Each complete source spritesheet is packed intact as one region. Runtime per-frame alpha trims, bottom-center pivots, and uniform entity scales are declared in assets/entity_sprite_metadata.json. frame_count=1 describes the packed sheet region only.",
   "review_items": [
     {
       "file": "all spritesheets",

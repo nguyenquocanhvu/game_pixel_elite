@@ -227,71 +227,175 @@ def build_runtime_crops(
     atlas: dict[str, Any], inventory: dict[str, dict[str, Any]]
 ) -> dict[str, dict[str, Any]]:
     crops: dict[str, dict[str, Any]] = {}
-    animal_calibration = {
-        "deer": (0.28, 52),
-        "rabbit": (0.26, 27),
-        "fox": (0.30, 27),
-        "chicken": (0.32, 26),
-        "boar": (0.42, 52),
-        "aquatic_01": (0.22, 26),
-        "aquatic_02": (0.22, 30),
-        "fish_green": (0.22, 24),
-        "fish_blue": (0.22, 24),
-        "fish_silver": (0.22, 24),
-        "fish_gold": (0.22, 24),
-    }
     for asset_id, entry in sorted(atlas.get("anims", {}).items()):
         measured_frames = inventory["anims"][asset_id]["frames"]
-        calibrated: list[list[float]] = []
-        changed = False
+        calibrated: list[dict[str, Any]] = []
         for index, frame in enumerate(measured_frames):
             bounds = frame["alpha_bounds"]
             if bounds is None:
                 continue
             x, y, width, height = bounds
             if isinstance(entry.get("frames"), list):
-                old_rect = frame["source_rect"]
+                cell_x, cell_y, cell_w, cell_h = frame["source_rect"]
                 anchor_x, anchor_y = entry["frames"][index][4:6]
-                cell_x, cell_y = old_rect[0], old_rect[1]
             else:
                 cell_x = (index % entry["cols"]) * entry["fw"]
                 cell_y = (entry.get("row0", 0) + index // entry["cols"]) * entry["fh"]
+                cell_w, cell_h = entry["fw"], entry["fh"]
                 fax, fay = entry.get("fax"), entry.get("fay")
                 anchor_x = fax[index] if fax and index < len(fax) else entry.get("ax", entry["fw"] / 2)
                 anchor_y = fay[index] if fay and index < len(fay) else entry.get("ay", entry["fh"])
-                old_rect = frame["source_rect"]
-            pivot_x = anchor_x + cell_x - x
-            pivot_y = anchor_y + cell_y - y
-            calibrated.append([x, y, width, height, pivot_x, pivot_y])
-            if old_rect != bounds:
-                changed = True
-        data: dict[str, Any] = {}
-        if changed:
-            data["frames"] = calibrated
-        species = next(
-            (name for name in animal_calibration if asset_id.startswith(f"animal_{name}_")),
-            None,
-        )
-        if species and measured_frames:
-            heights = sorted(
-                frame["alpha_bounds"][3]
-                for frame in measured_frames
-                if frame["alpha_bounds"]
+            trim_x, trim_y = x - cell_x, y - cell_y
+            calibrated.append(
+                {
+                    "sx": x,
+                    "sy": y,
+                    "sw": width,
+                    "sh": height,
+                    "sourceSize": {"w": cell_w, "h": cell_h},
+                    "spriteSourceSize": {
+                        "x": trim_x,
+                        "y": trim_y,
+                        "w": width,
+                        "h": height,
+                    },
+                    "pivotX": 0.5,
+                    "pivotY": 1.0,
+                    "offsetX": trim_x + width / 2 - anchor_x,
+                    "offsetY": trim_y + height - anchor_y,
+                }
             )
-            median = (
-                heights[len(heights) // 2]
-                if len(heights) % 2
-                else (heights[len(heights) // 2 - 1] + heights[len(heights) // 2]) / 2
-            )
-            caller, target = animal_calibration[species]
-            data["scale"] = caller * median / target
-            data["fs"] = [
-                median / frame["alpha_bounds"][3] for frame in measured_frames
-            ]
-            changed = True
-        if changed:
-            crops[asset_id] = data
+        crops[asset_id] = {"frames": calibrated}
     return crops
+
+
+def build_entity_metadata(
+    atlas: dict[str, Any], inventory: dict[str, dict[str, Any]]
+) -> dict[str, Any]:
+    """Export measured trim geometry while preserving one authored pivot per frame."""
+    entities: dict[str, dict[str, Any]] = {"stills": {}, "anims": {}}
+    sources: set[str] = set()
+    for group in ("stills", "anims"):
+        for asset_id, entry in sorted(atlas.get(group, {}).items()):
+            source = entry.get("src")
+            if not source:
+                continue
+            sources.add(source)
+            measured_frames = inventory[group][asset_id]["frames"]
+            frames: list[dict[str, Any]] = []
+            for index, measured in enumerate(measured_frames):
+                cell_x, cell_y, cell_w, cell_h = measured["source_rect"]
+                if isinstance(entry.get("frames"), list):
+                    source_frame = entry["frames"][index]
+                    anchor_x = source_frame[4] if len(source_frame) > 4 else cell_w / 2
+                    anchor_y = source_frame[5] if len(source_frame) > 5 else cell_h
+                elif all(
+                    isinstance(entry.get(key), int)
+                    for key in ("fw", "fh", "cols", "n")
+                ):
+                    cell_x = (index % entry["cols"]) * entry["fw"]
+                    cell_y = (entry.get("row0", 0) + index // entry["cols"]) * entry["fh"]
+                    cell_w, cell_h = entry["fw"], entry["fh"]
+                    fax, fay = entry.get("fax"), entry.get("fay")
+                    anchor_x = (
+                        fax[index]
+                        if fax and index < len(fax)
+                        else entry.get("ax", cell_w / 2)
+                    )
+                    anchor_y = (
+                        fay[index]
+                        if fay and index < len(fay)
+                        else entry.get("ay", cell_h)
+                    )
+                else:
+                    anchor_x = entry.get("ax", cell_w / 2)
+                    anchor_y = entry.get("ay", cell_h)
+
+                bounds = measured["alpha_bounds"] or measured["source_rect"]
+                trim_x, trim_y, trim_w, trim_h = (
+                    bounds[0] - cell_x,
+                    bounds[1] - cell_y,
+                    bounds[2],
+                    bounds[3],
+                )
+                frames.append(
+                    {
+                        "sourceRect": {
+                            "x": bounds[0],
+                            "y": bounds[1],
+                            "w": trim_w,
+                            "h": trim_h,
+                        },
+                        "cellRect": {
+                            "x": cell_x,
+                            "y": cell_y,
+                            "w": cell_w,
+                            "h": cell_h,
+                        },
+                        "sourceSize": {"w": cell_w, "h": cell_h},
+                        "spriteSourceSize": {
+                            "x": trim_x,
+                            "y": trim_y,
+                            "w": trim_w,
+                            "h": trim_h,
+                        },
+                        "pivot": {"x": 0.5, "y": 1.0},
+                        "anchorSource": {"x": anchor_x, "y": anchor_y},
+                        "offsetX": trim_x + trim_w / 2 - anchor_x,
+                        "offsetY": trim_y + trim_h - anchor_y,
+                        "sourceSizeKnown": (
+                            isinstance(entry.get("fw"), int)
+                            and entry["fw"] > 1
+                            and isinstance(entry.get("fh"), int)
+                            and entry["fh"] > 1
+                        ),
+                    }
+                )
+            entities[group][asset_id] = {
+                "source": source,
+                "scale": entry.get("scale", 1),
+                "frameWidth": entry.get("fw")
+                if isinstance(entry.get("fw"), int) and entry["fw"] > 1
+                else round(
+                    sorted(frame["sourceSize"]["w"] for frame in frames)[
+                        len(frames) // 2
+                    ]
+                )
+                if frames
+                else None,
+                "frameHeight": entry.get("fh")
+                if isinstance(entry.get("fh"), int) and entry["fh"] > 1
+                else round(
+                    sorted(frame["sourceSize"]["h"] for frame in frames)[
+                        len(frames) // 2
+                    ]
+                )
+                if frames
+                else None,
+                "frameSizeMode": (
+                    "grid"
+                    if isinstance(entry.get("fw"), int)
+                    and entry["fw"] > 1
+                    and isinstance(entry.get("fh"), int)
+                    and entry["fh"] > 1
+                    else "per_frame_source_rect"
+                ),
+                "frameCount": len(frames),
+                "mode": entry.get("mode", "still"),
+                "fps": entry.get("fps"),
+                "frames": frames,
+            }
+    sources.update(
+        str(path.relative_to(ROOT / "assets"))
+        for path in (ROOT / "assets").rglob("*")
+        if path.is_file() and path.suffix.lower() in {".png", ".webp", ".jpg", ".jpeg"}
+    )
+    return {
+        "schema_version": 1,
+        "anchor_convention": "bottom_center",
+        "sources": sorted(sources),
+        "entities": entities,
+    }
 
 
 def main() -> int:
@@ -312,6 +416,12 @@ def main() -> int:
         type=Path,
         default=ROOT / "assets" / "atlas_frame_crops.js",
         help="generated JS manifest with pixel-exact animation frame crops",
+    )
+    parser.add_argument(
+        "--entity-metadata-output",
+        type=Path,
+        default=ROOT / "assets" / "entity_sprite_metadata.json",
+        help="generated JSON metadata for the browser sprite auditor",
     )
     args = parser.parse_args()
 
@@ -348,6 +458,7 @@ def main() -> int:
     packed_manifests = validate_packed_manifests(errors)
     json_file_count = validate_json_files(errors)
     calibration = build_runtime_crops(atlas, inventory)
+    entity_metadata = build_entity_metadata(atlas, inventory)
 
     output = {
         "schema_version": 1,
@@ -366,6 +477,10 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
     if not errors:
+        args.entity_metadata_output.parent.mkdir(parents=True, exist_ok=True)
+        args.entity_metadata_output.write_text(
+            json.dumps(entity_metadata, indent=2) + "\n", encoding="utf-8"
+        )
         calibration_source = (
             "/* Generated by tools/measure_atlas.py; do not edit by hand. */\n"
             "(function(){'use strict';const A=window.PW_ATLAS;"
@@ -374,7 +489,6 @@ def main() -> int:
             + ";for(const [id,data] of Object.entries(crops)){"
             + "const e=A.anims[id];if(!e)continue;"
             + "if(data.frames)e.frames=data.frames;"
-            + "if(data.fs)e.fs=data.fs;"
             + "if(data.scale!=null)e.scale=data.scale;}})();\n"
         )
         args.calibration_output.parent.mkdir(parents=True, exist_ok=True)

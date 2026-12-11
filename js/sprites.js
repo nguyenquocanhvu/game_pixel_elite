@@ -36,7 +36,7 @@ S.anim=function(ctx,id,t,x,y,o){
   const f=S.frame(id,t+((o&&o.phase)||0),o&&o.fps);if(!f)return false;o=o||{};
   const e=f.a.e,col=f.i%e.cols,row=((f.i/e.cols)|0)+(e.row0||0);
   // Per-frame foot pivots are measured from the largest opaque sprite component.
-  const k=(o.scale||1)/(e.scale||1)*((e.fs&&e.fs[f.i])||1),axf=(e.fax&&e.fax[f.i]!=null)?e.fax[f.i]:e.ax,ayf=(e.fay&&e.fay[f.i]!=null)?e.fay[f.i]:e.ay;
+  const k=(o.scale||1)/(e.scale||1),axf=(e.fax&&e.fax[f.i]!=null)?e.fax[f.i]:e.ax,ayf=(e.fay&&e.fay[f.i]!=null)?e.fay[f.i]:e.ay;
   let alpha=o.alpha==null?1:o.alpha;
   if(e.fade){const d=Math.min(f.i,e.n-1-f.i);if(d<e.fade)alpha*=(d+1)/(e.fade+1);}
   ctx.save();ctx.globalAlpha=alpha;if(e.blend==='add')ctx.globalCompositeOperation='lighter';
@@ -44,8 +44,12 @@ S.anim=function(ctx,id,t,x,y,o){
   // o.flip = 'game wants the character looking LEFT'. Legacy sheets look right; sheets tagged faces:'left' (player_walk_side, chop, mine, ...) are mirrored the other way round.
   if(e.faces==='left'?!o.flip:o.flip)ctx.scale(-1,1);
   const fr=e.frames&&e.frames[f.i];
-  const sx=fr?fr[0]:col*e.fw,sy=fr?fr[1]:row*e.fh,sw=fr?fr[2]:e.fw,sh=fr?fr[3]:e.fh;
-  const drawAx=fr?fr[4]:axf,drawAy=fr?fr[5]:ayf;
+  const sx=fr?(Array.isArray(fr)?fr[0]:fr.sx):col*e.fw;
+  const sy=fr?(Array.isArray(fr)?fr[1]:fr.sy):row*e.fh;
+  const sw=fr?(Array.isArray(fr)?fr[2]:fr.sw):e.fw;
+  const sh=fr?(Array.isArray(fr)?fr[3]:fr.sh):e.fh;
+  const drawAx=fr?(Array.isArray(fr)?fr[4]:sw*fr.pivotX-fr.offsetX):axf;
+  const drawAy=fr?(Array.isArray(fr)?fr[5]:sh*fr.pivotY-fr.offsetY):ayf;
   if(sx<0||sy<0||sw<=0||sh<=0||sx+sw>f.a.im.naturalWidth||sy+sh>f.a.im.naturalHeight){ctx.restore();return false;}
   const dw=sw*k,dh=sh*k;
   ctx.imageSmoothingEnabled=false;
