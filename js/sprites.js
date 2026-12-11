@@ -1,50 +1,54 @@
-const COLORS = {
-  grass: '#4f9b52', path: '#bd9a62', water: '#348fc2', flower: '#57a85b', tree: '#276343', house: '#c87955'
+/* Pixel World P3 - sprite & animation drawing. Pure rendering; no game logic. */
+(function(){
+'use strict';
+const PW=window.PW,A=PW.assets;
+const S=PW.sprites={};
+// Draw a still anchored at its ground point (x,y in logical px). Returns false if the asset is unavailable.
+// Cached tinted copies ('dim' / 'grey') used for depleted resources. Replaces ctx.filter (slow, unsupported on older Safari).
+const VAR={};
+S.variant=function(id,kind){const key=id+':'+kind;if(VAR[key])return VAR[key];const s=A.still(id);if(!s)return null;
+  const e=s.e,sx=e.sx||0,sy=e.sy||0,sw=e.sw||s.im.naturalWidth,sh=e.sh||s.im.naturalHeight;
+  const c=document.createElement('canvas');c.width=sw;c.height=sh;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(s.im,sx,sy,sw,sh,0,0,sw,sh);g.globalCompositeOperation='source-atop';
+  g.fillStyle=kind==='dim'?'rgba(8,12,16,.22)':'rgba(88,96,92,.62)';g.fillRect(0,0,c.width,c.height);return VAR[key]={e:Object.assign({},e,{sx:0,sy:0,sw,sh,w:sw,h:sh}),im:c};};
+S.still=function(ctx,id,x,y,o){
+  o=o||{};const s=(o.variant&&S.variant(id,o.variant))||A.still(id);if(!s)return false;const e=s.e,k=(o.scale||1)/(e.scale||1),w=e.w*k,h=e.h*k,sx=e.sx||0,sy=e.sy||0,sw=e.sw||e.w,sh=e.sh||e.h;
+  ctx.imageSmoothingEnabled=false;
+  if(!o.flip&&o.alpha==null&&!o.filter&&o.sway==null){ctx.drawImage(s.im,sx,sy,sw,sh,Math.round(x)-e.ax*k,Math.round(y)-e.ay*k,w,h);return true;} // fast path: no save/restore
+  const f=o.flip?-1:1;
+  ctx.save();if(o.alpha!=null)ctx.globalAlpha=o.alpha;if(o.filter&&'filter' in ctx)ctx.filter=o.filter;
+  ctx.translate(Math.round(x),Math.round(y));if(o.sway!=null)ctx.rotate(Number(o.sway)||0);if(f<0)ctx.scale(-1,1);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(s.im,sx,sy,sw,sh,-e.ax*k,-e.ay*k,w,h);ctx.restore();return true;
 };
-
-export function drawTile(ctx, type, x, y, size, time, tx, ty) {
-  ctx.fillStyle = COLORS[type] ?? COLORS.grass;
-  ctx.fillRect(Math.floor(x), Math.floor(y), size, size);
-  if (type === 'water') {
-    ctx.fillStyle = '#79d4e5';
-    const wave = (Math.floor(time * 3 + tx + ty) % 4) * 6;
-    ctx.fillRect(x + 5 + wave % 16, y + 9, 8, 2);
-    ctx.fillRect(x + 17 - wave % 12, y + 23, 7, 2);
-  } else if (type === 'tree') {
-    ctx.fillStyle = '#184b39'; ctx.fillRect(x + 4, y + 4, 24, 21);
-    ctx.fillStyle = '#347b4a'; ctx.fillRect(x + 8, y + 2, 16, 20);
-    ctx.fillStyle = '#795438'; ctx.fillRect(x + 13, y + 22, 7, 10);
-  } else if (type === 'flower') {
-    ctx.fillStyle = '#f9d56e'; ctx.fillRect(x + 8, y + 10, 4, 4); ctx.fillRect(x + 22, y + 22, 4, 4);
-    ctx.fillStyle = '#f38ba8'; ctx.fillRect(x + 7, y + 9, 2, 2); ctx.fillRect(x + 21, y + 21, 2, 2);
-  } else if (type === 'house') {
-    ctx.fillStyle = '#873f46'; ctx.fillRect(x + 3, y + 3, 26, 10);
-    ctx.fillStyle = '#f4c38b'; ctx.fillRect(x + 6, y + 12, 20, 17);
-    ctx.fillStyle = '#75452e'; ctx.fillRect(x + 14, y + 20, 5, 9);
-  } else {
-    ctx.fillStyle = type === 'path' ? '#d2b37b' : '#64ad58';
-    const offset = (tx * 7 + ty * 11) % 17;
-    ctx.fillRect(x + offset, y + 7, 2, 2);
-    ctx.fillRect(x + (offset + 14) % 28, y + 22, 2, 2);
-  }
-}
-
-export function drawPlayer(ctx, x, y, player, time) {
-  const bob = player.moving ? Math.sin(time * 14) * 1.5 : 0;
-  const px = Math.round(x - 8);
-  const py = Math.round(y - 12 + bob);
-  ctx.fillStyle = '#172033'; ctx.fillRect(px + 3, py + 19, 11, 5);
-  ctx.fillStyle = '#e8b28a'; ctx.fillRect(px + 4, py + 2, 9, 9);
-  ctx.fillStyle = '#4b2f3e'; ctx.fillRect(px + 3, py, 11, 4);
-  ctx.fillStyle = '#4576d0'; ctx.fillRect(px + 2, py + 11, 13, 9);
-  ctx.fillStyle = '#f2d45c'; ctx.fillRect(px + 7, py + 11, 3, 7);
-  ctx.fillStyle = '#27324d'; ctx.fillRect(px + 3, py + 20, 4, 4); ctx.fillRect(px + 11, py + 20, 4, 4);
-}
-
-export function drawCharacter(ctx, x, y, color, time) {
-  const bob = Math.sin(time * 3 + x) * 1;
-  ctx.fillStyle = '#172033'; ctx.fillRect(x - 6, y + 8 + bob, 12, 4);
-  ctx.fillStyle = '#e8b28a'; ctx.fillRect(x - 5, y - 8 + bob, 10, 9);
-  ctx.fillStyle = color; ctx.fillRect(x - 7, y + 1 + bob, 14, 9);
-  ctx.fillStyle = '#27324d'; ctx.fillRect(x - 5, y + 10 + bob, 4, 4); ctx.fillRect(x + 2, y + 10 + bob, 4, 4);
-}
+// Draw frame of an animation. t = seconds; o.phase offsets the loop.
+// P5: mode 'once' clamps to the last frame (no wrap-around); o.fps (optional) overrides the atlas fps for this call.
+S.frame=function(id,t,fps){
+  const a=A.anim(id);if(!a)return null;
+  const e=a.e;
+  if(!e||!Number.isInteger(e.fw)||!Number.isInteger(e.fh)||!Number.isInteger(e.cols)||
+     !Number.isInteger(e.n)||e.fw<=0||e.fh<=0||e.cols<=0||e.n<=0)return null;
+  const r=Number(fps||e.fps||10),k=Math.floor(Math.max(0,Number(t)||0)*r);
+  if(e.mode==='once')return {a,i:Math.max(0,Math.min(e.n-1,k)),done:k>=e.n-1};
+  const i=k%e.n;return {a,i:i<0?i+e.n:i};
+};
+S.anim=function(ctx,id,t,x,y,o){
+  const f=S.frame(id,t+((o&&o.phase)||0),o&&o.fps);if(!f)return false;o=o||{};
+  const e=f.a.e,col=f.i%e.cols,row=((f.i/e.cols)|0)+(e.row0||0);
+  // Per-frame foot pivots are measured from the largest opaque sprite component.
+  const k=(o.scale||1)/(e.scale||1)*((e.fs&&e.fs[f.i])||1),axf=(e.fax&&e.fax[f.i]!=null)?e.fax[f.i]:e.ax,ayf=(e.fay&&e.fay[f.i]!=null)?e.fay[f.i]:e.ay;
+  let alpha=o.alpha==null?1:o.alpha;
+  if(e.fade){const d=Math.min(f.i,e.n-1-f.i);if(d<e.fade)alpha*=(d+1)/(e.fade+1);}
+  ctx.save();ctx.globalAlpha=alpha;if(e.blend==='add')ctx.globalCompositeOperation='lighter';
+  ctx.translate(Math.round(x),Math.round(y));
+  // o.flip = 'game wants the character looking LEFT'. Legacy sheets look right; sheets tagged faces:'left' (player_walk_side, chop, mine, ...) are mirrored the other way round.
+  if(e.faces==='left'?!o.flip:o.flip)ctx.scale(-1,1);
+  const fr=e.frames&&e.frames[f.i];
+  const sx=fr?fr[0]:col*e.fw,sy=fr?fr[1]:row*e.fh,sw=fr?fr[2]:e.fw,sh=fr?fr[3]:e.fh;
+  const drawAx=fr?fr[4]:axf,drawAy=fr?fr[5]:ayf;
+  if(sx<0||sy<0||sw<=0||sh<=0||sx+sw>f.a.im.naturalWidth||sy+sh>f.a.im.naturalHeight){ctx.restore();return false;}
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(f.a.im,sx,sy,sw,sh,-drawAx*k,-drawAy*k,sw*k,sh*k);ctx.restore();return true;
+};
+S.shadow=function(ctx,x,y,rx,a){ctx.save();ctx.globalAlpha=a==null?.28:a;ctx.fillStyle='#0b1410';ctx.beginPath();ctx.ellipse(Math.round(x),Math.round(y),rx,rx*.4,0,0,6.2832);ctx.fill();ctx.restore();};
+S.glow=function(ctx,x,y,r,a,col){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col||'rgba(255,170,70,1)');g.addColorStop(1,'rgba(255,120,30,0)');ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.restore();};
+})();

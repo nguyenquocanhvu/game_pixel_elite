@@ -1,0 +1,227 @@
+{
+  "schema_version": "1.0",
+  "category": "animals",
+  "atlas_file": "animals_atlas_01.webp",
+  "atlas_width": 7505,
+  "atlas_height": 2932,
+  "padding_px": 4,
+  "extrusion_px": 2,
+  "rotation": false,
+  "resizing": false,
+  "regions": [
+    {
+      "asset": "animals/deer_sprite_sheet.webp",
+      "x": 4,
+      "y": 4,
+      "width": 2688,
+      "height": 1512,
+      "frame_width": 2688,
+      "frame_height": 1512,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 1344.0,
+        "y": 1512
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "animals/rabbit_sprite_sheet.webp",
+      "x": 2700,
+      "y": 4,
+      "width": 2688,
+      "height": 1512,
+      "frame_width": 2688,
+      "frame_height": 1512,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 1344.0,
+        "y": 1512
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "animals/animal_sprite_sheet_01.webp",
+      "x": 5396,
+      "y": 4,
+      "width": 1493,
+      "height": 640,
+      "frame_width": 1493,
+      "frame_height": 640,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 746.5,
+        "y": 640
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "animals/animal_sprite_sheet_02.webp",
+      "x": 4,
+      "y": 1524,
+      "width": 1493,
+      "height": 640,
+      "frame_width": 1493,
+      "frame_height": 640,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 746.5,
+        "y": 640
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "animals/animal_sprite_sheet_03.webp",
+      "x": 1505,
+      "y": 1524,
+      "width": 1493,
+      "height": 640,
+      "frame_width": 1493,
+      "frame_height": 640,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 746.5,
+        "y": 640
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "animals/animal_sprite_sheet_04.webp",
+      "x": 3006,
+      "y": 1524,
+      "width": 1493,
+      "height": 640,
+      "frame_width": 1493,
+      "frame_height": 640,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 746.5,
+        "y": 640
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "animals/animal_sprite_sheet_05.webp",
+      "x": 4507,
+      "y": 1524,
+      "width": 1493,
+      "height": 640,
+      "frame_width": 1493,
+      "frame_height": 640,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 746.5,
+        "y": 640
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "animals/aquatic_creature_swim_sheet.webp",
+      "x": 6008,
+      "y": 1524,
+      "width": 1493,
+      "height": 640,
+      "frame_width": 1493,
+      "frame_height": 640,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 746.5,
+        "y": 640
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "animals/animal_sprite_sheet_07.webp",
+      "x": 4,
+      "y": 2172,
+      "width": 1344,
+      "height": 756,
+      "frame_width": 1344,
+      "frame_height": 756,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 672.0,
+        "y": 756
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "animals/chicken_sprite_sheet.webp",
+      "x": 1356,
+      "y": 2172,
+      "width": 1344,
+      "height": 756,
+      "frame_width": 1344,
+      "frame_height": 756,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 672.0,
+        "y": 756
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "animals/fox_sprite_sheet.webp",
+      "x": 2708,
+      "y": 2172,
+      "width": 1344,
+      "height": 756,
+      "frame_width": 1344,
+      "frame_height": 756,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 672.0,
+        "y": 756
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    }
+  ],
+  "notes": [
+    "Each optimized source spritesheet is preserved intact as one atlas region.",
+    "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
+    "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
+  ]
+}

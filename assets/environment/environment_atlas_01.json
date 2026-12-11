@@ -1,0 +1,170 @@
+{
+  "schema_version": "1.0",
+  "category": "environment",
+  "atlas_file": "environment_atlas_01.webp",
+  "atlas_width": 8112,
+  "atlas_height": 1636,
+  "padding_px": 4,
+  "extrusion_px": 2,
+  "rotation": false,
+  "resizing": false,
+  "regions": [
+    {
+      "asset": "environment/broadleaf_tree_canopy_sheet.webp",
+      "x": 4,
+      "y": 4,
+      "width": 1344,
+      "height": 756,
+      "frame_width": 1344,
+      "frame_height": 756,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 672.0,
+        "y": 756
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "environment/conifer_tree_sheet.webp",
+      "x": 1356,
+      "y": 4,
+      "width": 1344,
+      "height": 756,
+      "frame_width": 1344,
+      "frame_height": 756,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 672.0,
+        "y": 756
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "environment/deciduous_tree_sheet.webp",
+      "x": 2708,
+      "y": 4,
+      "width": 1344,
+      "height": 756,
+      "frame_width": 1344,
+      "frame_height": 756,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 672.0,
+        "y": 756
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "environment/glowing_tree_and_foliage_sheet.webp",
+      "x": 4060,
+      "y": 4,
+      "width": 1344,
+      "height": 756,
+      "frame_width": 1344,
+      "frame_height": 756,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 672.0,
+        "y": 756
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "environment/plant_and_shrub_variants_sheet.webp",
+      "x": 5412,
+      "y": 4,
+      "width": 1344,
+      "height": 756,
+      "frame_width": 1344,
+      "frame_height": 756,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 672.0,
+        "y": 756
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "environment/tree_top_variants_sheet.webp",
+      "x": 6764,
+      "y": 4,
+      "width": 1344,
+      "height": 756,
+      "frame_width": 1344,
+      "frame_height": 756,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 672.0,
+        "y": 756
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "environment/ground_terrain_tiles.webp",
+      "x": 4,
+      "y": 768,
+      "width": 1152,
+      "height": 864,
+      "frame_width": 1152,
+      "frame_height": 864,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 576.0,
+        "y": 864
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "environment/water_terrain_tiles.webp",
+      "x": 1164,
+      "y": 768,
+      "width": 1152,
+      "height": 864,
+      "frame_width": 1152,
+      "frame_height": 864,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 576.0,
+        "y": 864
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    }
+  ],
+  "notes": [
+    "Each optimized source spritesheet is preserved intact as one atlas region.",
+    "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
+    "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
+  ]
+}

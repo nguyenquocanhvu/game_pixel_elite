@@ -1,26 +1,31 @@
-# Pixel Elite
+# Pixel World — Open World Edition
 
-A small, dependency-free browser game starter built with Canvas and ES modules. The current build includes a procedurally drawn village, movement, NPC interactions, fishing, a dungeon scene, and a simple asset browser. Art is drawn in code until image assets are added.
+A browser-based pixel-art open-world game with a large explorable map, player combat, quests, NPCs, fishing, crafting, an inventory and hotbar, and an asset browser. It uses Canvas and vanilla JavaScript; no package installation is required.
 
-## Run
+## Run locally
 
-Serve this directory with any static HTTP server (ES modules and `fetch` need an HTTP origin), then open `index.html`. For example:
+Serve the repository from a local HTTP server, then open `index.html`. For example:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Open <http://localhost:8000>.
+Visit <http://localhost:8000>.
 
 ## Controls
 
-- **WASD / arrow keys**: move
-- **E**: talk to the nearest villager
-- **F**: fish when standing near water; press again when a bite is ready
-- **Q**: enter or leave the dungeon
-- **B**: open or close the asset catalog
-- **M**: toggle sound
+- **WASD**: move
+- **E / Space**: act or interact
+- **K**: attack
+- **R**: aim
+- **1–8**: select hotbar slot
+- **I**: open bag
+- **Q**: show quests
+- **B**: open bots
+- **Esc**: menu
+
+Touch controls are also available on mobile.
 
 ## Assets
 
-Place image files in `assets/` and list their relative paths in `assets/asset_manifest.json`. The runtime uses generated pixel art by default, so the game remains playable when the manifest is empty.
+Image assets and atlas metadata are in `assets/`. Their indexes are `assets/asset_manifest.json` and `assets/atlas_manifest.json`; asset browser and loading code are in `js/assets.js` and `js/asset_browser.js`.

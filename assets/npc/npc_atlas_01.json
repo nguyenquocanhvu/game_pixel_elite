@@ -1,0 +1,170 @@
+{
+  "schema_version": "1.0",
+  "category": "npc",
+  "atlas_file": "npc_atlas_01.webp",
+  "atlas_width": 7184,
+  "atlas_height": 5328,
+  "padding_px": 4,
+  "extrusion_px": 2,
+  "rotation": false,
+  "resizing": false,
+  "regions": [
+    {
+      "asset": "npc/npc_character_sheet_02.webp",
+      "x": 4,
+      "y": 4,
+      "width": 1408,
+      "height": 2816,
+      "frame_width": 1408,
+      "frame_height": 2816,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 704.0,
+        "y": 2816
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "npc/npc_character_sheet_03.webp",
+      "x": 1420,
+      "y": 4,
+      "width": 1408,
+      "height": 2816,
+      "frame_width": 1408,
+      "frame_height": 2816,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 704.0,
+        "y": 2816
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "npc/npc_character_sheet_05.webp",
+      "x": 2836,
+      "y": 4,
+      "width": 1408,
+      "height": 2816,
+      "frame_width": 1408,
+      "frame_height": 2816,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 704.0,
+        "y": 2816
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "npc/npc_character_sheet_06.webp",
+      "x": 4252,
+      "y": 4,
+      "width": 1408,
+      "height": 2816,
+      "frame_width": 1408,
+      "frame_height": 2816,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 704.0,
+        "y": 2816
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "npc/npc_character_sheet_01.webp",
+      "x": 5668,
+      "y": 4,
+      "width": 1512,
+      "height": 2688,
+      "frame_width": 1512,
+      "frame_height": 2688,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 756.0,
+        "y": 2688
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "npc/npc_character_sheet_04.webp",
+      "x": 4,
+      "y": 2828,
+      "width": 1664,
+      "height": 2496,
+      "frame_width": 1664,
+      "frame_height": 2496,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 832.0,
+        "y": 2496
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "npc/npc_character_sheet_07.webp",
+      "x": 1676,
+      "y": 2828,
+      "width": 1664,
+      "height": 2496,
+      "frame_width": 1664,
+      "frame_height": 2496,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 832.0,
+        "y": 2496
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "npc/monster_creature_sheet.webp",
+      "x": 3348,
+      "y": 2828,
+      "width": 1344,
+      "height": 756,
+      "frame_width": 1344,
+      "frame_height": 756,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 672.0,
+        "y": 756
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    }
+  ],
+  "notes": [
+    "Each optimized source spritesheet is preserved intact as one atlas region.",
+    "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
+    "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
+  ]
+}

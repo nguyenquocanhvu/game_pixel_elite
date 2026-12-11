@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "category": "interactive",
+  "atlas_file": "interactive_atlas_01.webp",
+  "atlas_width": 2320,
+  "atlas_height": 872,
+  "padding_px": 4,
+  "extrusion_px": 2,
+  "rotation": false,
+  "resizing": false,
+  "regions": [
+    {
+      "asset": "interactive/lamps_portals_and_special_props_sheet.webp",
+      "x": 4,
+      "y": 4,
+      "width": 1152,
+      "height": 864,
+      "frame_width": 1152,
+      "frame_height": 864,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 576.0,
+        "y": 864
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    },
+    {
+      "asset": "interactive/world_interaction_props_sheet.webp",
+      "x": 1164,
+      "y": 4,
+      "width": 1152,
+      "height": 864,
+      "frame_width": 1152,
+      "frame_height": 864,
+      "frame_count": 1,
+      "rows": 1,
+      "columns": 1,
+      "anchor": {
+        "x": 576.0,
+        "y": 864
+      },
+      "anchor_type": "center_bottom",
+      "region_type": "complete_source_spritesheet",
+      "frame_layout": "preserved_intact_not_sliced"
+    }
+  ],
+  "notes": [
+    "Each optimized source spritesheet is preserved intact as one atlas region.",
+    "frame_count=1 means one packed source-sheet region; it does not describe internal animation frame count.",
+    "Internal frame grid and per-frame pivots were not inferred without authoritative project metadata."
+  ]
+}
