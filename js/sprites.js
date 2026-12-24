@@ -56,5 +56,31 @@ S.anim=function(ctx,id,t,x,y,o){
   ctx.drawImage(f.a.im,sx,sy,sw,sh,-drawAx*k,-drawAy*k,dw,dh);ctx.restore();return true;
 };
 S.shadow=function(ctx,x,y,rx,a){ctx.save();ctx.globalAlpha=a==null?.28:a;ctx.fillStyle='#0b1410';ctx.beginPath();ctx.ellipse(Math.round(x),Math.round(y),rx,rx*.4,0,0,6.2832);ctx.fill();ctx.restore();};
+// Silhouette shadow: the sprite's own outline laid on the ground and pushed to the lower-right, so a building casts a shadow shaped like itself.
+// Returns false when the still is not available (caller then falls back to the ellipse shadow).
+const SIL={};
+S.silhouette=function(ctx,id,x,y,o){
+  o=o||{};const s=A.still(id);if(!s||!s.im)return false;
+  const e=s.e,sx=e.sx||0,sy=e.sy||0,sw=e.sw||e.w,sh=e.sh||e.h;
+  if(!(sw>0&&sh>0))return false;
+  let c=SIL[id];
+  if(!c){
+    const cs=Math.min(1,160/sw,160/sh),cw=Math.max(1,Math.round(sw*cs)),ch=Math.max(1,Math.round(sh*cs));
+    c=SIL[id]=document.createElement('canvas');c.width=cw;c.height=ch;
+    const g=c.getContext('2d');g.imageSmoothingEnabled=true;
+    g.drawImage(s.im,sx,sy,sw,sh,0,0,cw,ch);
+    g.globalCompositeOperation='source-in';g.fillStyle='#0b1410';g.fillRect(0,0,cw,ch);
+  }
+  const k=(o.scale||1)/(e.scale||1),ax=(e.ax||0)*k,ay=(e.ay||0)*k;
+  const lx=o.shearX==null?.62:o.shearX,ly=o.shearY==null?.31:o.shearY; // ground direction of +X: shadow leans right and down
+  ctx.save();
+  ctx.globalAlpha=o.alpha==null?.3:o.alpha;
+  ctx.translate(Math.round(x),Math.round(y));
+  if(o.flip)ctx.scale(-1,1);
+  ctx.transform(k,0,-lx*k,-ly*k,lx*ay-ax,ly*ay);
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(c,0,0,c.width,c.height,0,0,sw,sh);
+  ctx.restore();return true;
+};
 S.glow=function(ctx,x,y,r,a,col){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col||'rgba(255,170,70,1)');g.addColorStop(1,'rgba(255,120,30,0)');ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.restore();};
 })();

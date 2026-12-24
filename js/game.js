@@ -34,7 +34,7 @@ function resize(){
 addEventListener('resize',resize);resize();
 
 let fx=[];
-const CHUNK_SIZE=20,CHUNKS_PER_SIDE=Math.ceil(MAP/CHUNK_SIZE);
+const CHUNK_SIZE=16,CHUNKS_PER_SIDE=Math.ceil(MAP/CHUNK_SIZE),MAX_GROUND_CHUNKS=8;
 const groundChunks=new Map();
 
 function buildWorld(){
@@ -42,7 +42,9 @@ function buildWorld(){
   WM.build({
     openCraft,
     shrinePrompt,
-    shrineUse
+    shrineUse,
+    buildPrompt,
+    buildUse
   });
 }
 buildWorld();
@@ -71,20 +73,25 @@ function poly(points,fill,stroke=C.outline,c=ctx){
   if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke();}
 }
 
-// Terrain families use ONLY flat, plain top tiles (no cliff/path/corner pieces). A family's main variant changes in
-// 4x4 patches, and a rare accent tile (~3%) adds detail, so materials read as continuous areas instead of noise.
-const CLEAN_TERRAIN={
-  grass:{main:['terrain_ground_005','terrain_ground_006'],accent:['terrain_ground_007','terrain_ground_003']},
-  grass2:{main:['terrain_ground_014'],accent:['terrain_ground_017','terrain_ground_018']},
-  dirt:{main:['terrain_ground_035','terrain_ground_033'],accent:['terrain_ground_036','terrain_ground_037']},
-  stone:{main:['terrain_ground_054','terrain_ground_058'],accent:['terrain_ground_053','terrain_ground_059']},
-  sand:{main:['terrain_ground_048','terrain_ground_043'],accent:['terrain_ground_049','terrain_ground_044']},
-  bedSand:{main:['terrain_ground_048'],accent:['terrain_ground_049']},
-  bedGravel:{main:['terrain_ground_073','terrain_ground_074'],accent:['terrain_ground_075','terrain_ground_076']},
-  bedMud:{main:['terrain_ground_067'],accent:['terrain_ground_066','terrain_ground_065']}
-};
-function terrainVariant(kind,x,y){
+// Terrain families come from the MEASURED terrain sheet grid in assets/atlas.js (PW_ATLAS.terrain).
+// Each family lists only its flat top tiles: main (plain/detail patches) and accent (rare detail).
+// Path and cliff/ramp/raised-edge tiles are never mixed into the ground layer.
+const TERRAIN_GROUND=window.PW_ATLAS&&window.PW_ATLAS.terrain&&window.PW_ATLAS.terrain.ground;
+const CLEAN_TERRAIN={};
+if(TERRAIN_GROUND&&TERRAIN_GROUND.families){
+  for(const [key,fam] of Object.entries(TERRAIN_GROUND.families)){
+    if(!fam||!fam.main||!fam.main.length)continue;
+    CLEAN_TERRAIN[key]={main:fam.main,accent:fam.accent&&fam.accent.length?fam.accent:fam.main,path:fam.path&&fam.path.length?fam.path:null};
+  }
+}
+function terrainVariant(kind,x,y,road){
   const fam=CLEAN_TERRAIN[kind]||CLEAN_TERRAIN.grass;
+  if(!fam)return null;
+  // Road pieces use the family's own path cluster: path[0] = dirt track through the tile (along Y), path[1] = crossroads.
+  if(road&&fam.path){
+    if(road===3&&fam.path[1])return fam.path[1];
+    return fam.path[0];
+  }
   if(hash(x+11,y+7)%31===0)return fam.accent[(hash(x,y)>>>0)%fam.accent.length];
   const patch=hash(Math.floor(x/4),Math.floor(y/4))>>>0;
   return fam.main[patch%fam.main.length];
@@ -92,17 +99,18 @@ function terrainVariant(kind,x,y){
 function tileKind(t){
   if(t.type==='water'){
     const d=WM.waterDepth[t.y*MAP+t.x];
-    if(d===1)return'bedSand';
-    return(hash(Math.floor(t.x/5),Math.floor(t.y/5))%3===0)?'bedMud':'bedGravel';
+    if(d===1)return'sand';
+    return(hash(Math.floor(t.x/5),Math.floor(t.y/5))%3===0)?'mud':'gravel';
   }
   return CLEAN_TERRAIN[t.type]?t.type:'grass';
 }
 function tile(t,c=ctx,x,y){
   if(x===undefined){const p=screenPos(t.x,t.y);x=Math.round(p.x);y=Math.round(p.y);}
   const kind=tileKind(t);
-  const id=terrainVariant(kind,t.x,t.y);
+  const id=terrainVariant(kind,t.x,t.y,t.road);
   // Tile crop is anchored at the measured visual top-face centre; 0.62 maps the 103px crop width to ~64px world pitch.
-  const ok=id&&SP.still(c,id,x,y,{scale:0.62});
+  // An east-west track (road 2) is the same strip tile mirrored left-right.
+  const ok=id&&SP.still(c,id,x,y,{scale:0.62,flip:t.road===2});
   if(!ok){
     poly([[x,y-16],[x+32,y],[x,y+16],[x-32,y]],t.type==='dirt'?C.dirt:(t.type==='water'?'#247ba0':C.grass),C.outline,c);
     c.fillStyle=t.type==='dirt'?C.dirtDark:C.grassLight;c.fillRect(x-16,y-4,3,2);
@@ -115,7 +123,7 @@ let waterFr=null;
 function getOrBuildChunk(cx,cy){
   const key=cx+','+cy;
   let ch=groundChunks.get(key);
-  if(ch&&ch.dpr===dpr)return ch;
+  if(ch&&ch.dpr===dpr){groundChunks.delete(key);groundChunks.set(key,ch);return ch;}
 
   const x0=cx*CHUNK_SIZE,y0=cy*CHUNK_SIZE;
   const x1=Math.min(MAP,x0+CHUNK_SIZE),y1=Math.min(MAP,y0+CHUNK_SIZE);
@@ -148,6 +156,8 @@ function getOrBuildChunk(cx,cy){
   }
   ch={cv,ox,oy,w,h,dpr};
   groundChunks.set(key,ch);
+  // Low-RAM guard: keep only the most recently used ground chunks, drop the oldest canvas.
+  while(groundChunks.size>MAX_GROUND_CHUNKS){const oldest=groundChunks.keys().next().value;if(oldest===key)break;groundChunks.delete(oldest);}
   return ch;
 }
 
@@ -285,6 +295,7 @@ function drawBridges(){
     const g=bridgeGeom(b),L=g.len,Wd=g.wid;
     // water shadow
     quad([bpt(b,-L,-Wd,-3),bpt(b,L,-Wd,-3),bpt(b,L,Wd,-3),bpt(b,-L,Wd,-3)],'rgba(4,24,40,.28)');
+    // Every bridge is drawn in the 2:1 iso geometry of the road it carries, so deck and rails follow the road direction exactly.
     // bank steps (two rows of boards past each end)
     for(const end of[-1,1]){
       for(let k=0;k<2;k++){
@@ -314,6 +325,56 @@ function drawBridges(){
   }
 }
 function drawBridgeNearRail(o){railSegment(o.b,1,o.a0,o.a1);}
+
+// Wooden fishing piers: narrow plank jetties in the same 2:1 iso geometry as roads and bridges.
+// Each dock is one tile wide and about two tiles long, with small plank boards and slim corner posts.
+function drawDocks(){
+  const docks=WM.DOCKS;if(!docks)return;
+  for(const d of docks){
+    const ns=(d.dir||'ns')==='ns';
+    const mid=screenPos((d.x0+d.x1)/2,(d.y0+d.y1)/2);
+    if(mid.x<-140||mid.x>W+140||mid.y<-140||mid.y>H+140)continue;
+    const h=5;
+    const pt=(x,y,elev)=>{const q=screenPos(x,y);return[q.x,q.y-elev];};
+    const A=pt(d.x0,d.y0,h),B=pt(d.x1,d.y0,h),Cq=pt(d.x1,d.y1,h),D=pt(d.x0,d.y1,h);
+    // water shadow (cast to the lower-right, same light as every other prop)
+    quad([A,B,Cq,D].map(q=>[q[0]+3,q[1]+4]),'rgba(4,24,40,.30)');
+    // visible side faces of the deck slab (+x side and +y side)
+    quad([B,Cq,[Cq[0],Cq[1]+h+2],[B[0],B[1]+h+2]],'#5b3a22',C.outline);
+    quad([D,Cq,[Cq[0],Cq[1]+h+2],[D[0],D[1]+h+2]],'#6b4728',C.outline);
+    // cross planks along the pier
+    const len=ns?d.y1-d.y0:d.x1-d.x0,planks=Math.max(5,Math.round(len/.24));
+    for(let i=0;i<planks;i++){
+      const u0=i/planks,u1=(i+1)/planks;
+      if(ns){
+        const y0=d.y0+len*u0,y1=d.y0+len*u1;
+        quad([pt(d.x0,y0,h),pt(d.x1,y0,h),pt(d.x1,y1,h),pt(d.x0,y1,h)],i%2?'#b98350':'#a86f3e','rgba(26,28,44,.55)');
+      }else{
+        const x0=d.x0+len*u0,x1=d.x0+len*u1;
+        quad([pt(x0,d.y0,h),pt(x1,d.y0,h),pt(x1,d.y1,h),pt(x0,d.y1,h)],i%2?'#b98350':'#a86f3e','rgba(26,28,44,.55)');
+      }
+    }
+    // slim edge boards along both long sides
+    const rim=.07;
+    for(const side of[0,1]){
+      const a=ns?(side?d.x1-rim:d.x0):(side?d.y1-rim:d.y0),b=ns?(side?d.x1:d.x0+rim):(side?d.y1:d.y0+rim);
+      if(ns)quad([pt(a,d.y0,h),pt(b,d.y0,h),pt(b,d.y1,h),pt(a,d.y1,h)],'#8a5a34',C.outline);
+      else quad([pt(d.x0,a,h),pt(d.x1,a,h),pt(d.x1,b,h),pt(d.x0,b,h)],'#8a5a34',C.outline);
+    }
+    // corner posts (two at the shore end, two at the tip), with a small ripple around each foot
+    const posts=ns
+      ?[[d.x0+.09,d.y0+.16],[d.x1-.09,d.y0+.16],[d.x0+.09,d.y1-.16],[d.x1-.09,d.y1-.16]]
+      :[[d.x0+.16,d.y0+.09],[d.x0+.16,d.y1-.09],[d.x1-.16,d.y0+.09],[d.x1-.16,d.y1-.09]];
+    posts.sort((a,b)=>(a[0]+a[1])-(b[0]+b[1]));
+    for(const [px,py] of posts){
+      const q=pt(px,py,h),x=Math.round(q[0]),y=Math.round(q[1]),ph=10;
+      ctx.save();ctx.globalAlpha=.32;ctx.fillStyle='#e6f6ff';ctx.beginPath();ctx.ellipse(x,y+4,5,2,0,0,6.2832);ctx.fill();ctx.restore();
+      pixel(x-2,y-ph-1,4,ph+4,C.outline);
+      pixel(x-1,y-ph,2,ph+3,'#8a5a34');
+      pixel(x-2,y-ph-2,4,2,'#d9a066');
+    }
+  }
+}
 
 // 4. SPRITES & ENTITY RENDERERS
 function pixel(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
@@ -531,16 +592,18 @@ function drawDeer(d){
 
 function drawAnimal(a){
   if(a.dead)return;
-  const p=screenPos(a.x,a.y),fish=a.species.startsWith('fish_')||a.species.startsWith('aquatic_');
+  const fish=a.species.startsWith('fish_')||a.species.startsWith('aquatic_');
+  if(fish)return;   // no fish sprites on the water surface: only the fish shadows from js/fishing.js are drawn
+  const p=screenPos(a.x,a.y);
   const id=a.species==='boar'?(a.state==='attack'?'animal_boar_attack':a.state==='charge'?'animal_boar_charge':a.state==='walk'?'animal_boar_walk':'animal_boar_idle'):
-    fish?`animal_${a.species}_swim`:`animal_${a.species}_${['idle','look','walk','run','settle'].includes(a.state)?a.state:'idle'}`;
-  const radius=fish?10:a.species==='boar'?24:a.species==='deer'?18:a.species==='fox'?10:a.species==='rabbit'?8:8;
-  SP.shadow(ctx,p.x,p.y,radius,fish?.10:.22);
-  const scale=fish?.22:a.species==='boar'?.42:a.species==='rabbit'?.26:a.species==='fox'?.30:a.species==='chicken'?.32:.28;
+    `animal_${a.species}_${['idle','look','walk','run','settle'].includes(a.state)?a.state:'idle'}`;
+  const radius=a.species==='boar'?24:a.species==='deer'?18:a.species==='fox'?10:a.species==='rabbit'?8:8;
+  SP.shadow(ctx,p.x,p.y,radius,.22);
+  const scale=a.species==='boar'?.42:a.species==='rabbit'?.26:a.species==='fox'?.30:a.species==='chicken'?.32:.28;
   const animTime=a.state==='attack'?Math.max(0,.42-a.attackT):elapsed;
   if(!SP.anim(ctx,id,animTime,p.x,p.y,{phase:a.id*.73,flip:!!a.flip,scale}))return;
   if(a.hostile&&a.state==='charge')SP.glow(ctx,p.x,p.y-18,18,.08,'rgba(248,90,60,1)');
-  if(!fish){hitFlash(p,a,16);drawHpBar(p,a,a.species==='boar'?50:a.species==='fox'?36:30);}
+  hitFlash(p,a,16);drawHpBar(p,a,a.species==='boar'?50:a.species==='fox'?36:30);
 }
 
 // Campfire: every crop is a measured frame of fire_and_flame_effects_sheet. Draw order (z-sort, back to front):
@@ -586,8 +649,19 @@ function drawStruct(s){
     if(SP.anim(ctx,key,elapsed,p.x,p.y,{phase:ph(s.x,s.y,2.5),scale:s.kind==='world_tree'?1.25:1.0}))return;
   }
   if(s.kind==='campfire'){drawCampfire(p.x,p.y);return;}
-  if(s.kind==='fence'){SP.still(ctx,'fence',p.x,p.y+4,{flip:!!s.flip,scale:s.scale||1});return;}
-  if(s.shadow)SP.shadow(ctx,p.x,p.y+2,s.shadow,.22);
+  if(s.kind==='fence'){SP.still(ctx,s.still||'structure_prop_021',p.x,p.y,{flip:!!s.flip,scale:s.scale||1});return;}
+  if(s.kind==='plot'){
+    if(s.built){if(s.shadow&&!SP.silhouette(ctx,s.still,p.x,p.y+2,{flip:!!s.flip,scale:s.scale||1,alpha:.3}))SP.shadow(ctx,p.x,p.y+2,s.shadow,.22);SP.still(ctx,s.still,p.x,p.y,{flip:!!s.flip,scale:s.scale||1});return;}
+    // Empty plot: soft build marker glow + blueprint house sprite.
+    SP.glow(ctx,p.x,p.y-8,34,.10+.05*Math.sin(elapsed*3+s.x),'rgba(120,200,255,1)');
+    SP.shadow(ctx,p.x,p.y+2,18,.14);
+    if(!SP.still(ctx,'item_prop_018',p.x,p.y,{scale:s.scale||3,alpha:.82})){
+      ctx.fillStyle='#8a5a34';ctx.fillRect(Math.round(p.x)-3,Math.round(p.y)-26,6,26);
+    }
+    return;
+  }
+  // Houses, craft stations and other built objects cast a shadow in their own outline instead of a generic ellipse.
+  if(s.shadow&&!SP.silhouette(ctx,s.still,p.x,p.y+2,{flip:!!s.flip,scale:s.scale||1,alpha:.3}))SP.shadow(ctx,p.x,p.y+2,s.shadow,.22);
   if(s.animSheet&&SP.anim(ctx,s.animSheet,0,p.x,p.y,{cell:s.cell||0,flip:s.flip,scale:s.scale||1}))return;
   SP.still(ctx,s.still,p.x,p.y,{flip:s.flip,scale:s.scale||1});
 }
@@ -631,21 +705,25 @@ function drawMinimap(force=false){
   const mm=$('minimap');
   if(!mm||!WM.minimapCache)return;
   const mc=mm.getContext('2d');
-  mc.clearRect(0,0,MAP,MAP);
-  mc.drawImage(WM.minimapCache,0,0);
+  const s=mm.width/MAP;                 // 3x backing store for the 140-tile world
+  mc.imageSmoothingEnabled=false;
+  mc.clearRect(0,0,mm.width,mm.height);
+  mc.drawImage(WM.minimapCache,0,0,MAP,MAP,0,0,mm.width,mm.height);
+  if(WM.zoneOverlay)mc.drawImage(WM.zoneOverlay,0,0,mm.width,mm.height);
 
-  mc.fillStyle='#fbbf24';mc.fillRect(48,11,5,5);
-  mc.fillStyle='#22c55e';mc.fillRect(Math.round(npc.x)-1,Math.round(npc.y)-1,3,3);
-  mc.fillStyle='#38bdf8';mc.fillRect(Math.round(anglerNpc.x)-1,Math.round(anglerNpc.y)-1,3,3);
-  mc.fillStyle='#f472b6';mc.fillRect(Math.round(femaleNpc.x)-1,Math.round(femaleNpc.y)-1,3,3);
-  mc.fillStyle='#f59e0b';mc.fillRect(Math.round(maleNpc.x)-1,Math.round(maleNpc.y)-1,3,3);
+  const dot=(x,y,col,r)=>{mc.fillStyle='#0b1220';mc.fillRect(Math.round(x*s)-r-1,Math.round(y*s)-r-1,r*2+3,r*2+3);mc.fillStyle=col;mc.fillRect(Math.round(x*s)-r,Math.round(y*s)-r,r*2+1,r*2+1);};
+  const shr=WM.SHRINE||{x:70,y:20};
+  dot(shr.x,shr.y,'#fbbf24',4);
+  dot(npc.x,npc.y,'#22c55e',2);
+  dot(anglerNpc.x,anglerNpc.y,'#38bdf8',2);
+  dot(femaleNpc.x,femaleNpc.y,'#f472b6',2);
+  dot(maleNpc.x,maleNpc.y,'#f59e0b',2);
 
   if(PW.dungeon&&PW.dungeon.GateManager)PW.dungeon.GateManager.drawMinimap(mc);
   if(PW.bots)PW.bots.drawMinimap(mc);
 
-  const px=Math.round(player.x),py=Math.round(player.y);
-  mc.fillStyle='#ffffff';mc.fillRect(px-2,py-2,5,5);
-  mc.fillStyle='#ef4444';mc.fillRect(px-1,py-1,3,3);
+  dot(player.x,player.y,'#ef4444',3);
+  mc.fillStyle='#ffffff';mc.fillRect(Math.round(player.x*s)-1,Math.round(player.y*s)-1,2,2);
 }
 
 const renderQueue=[];
@@ -678,6 +756,7 @@ function draw(){
     drawWater();
     if(fishSys&&fishSys.shadows)fishSys.shadows.drawAll(ctx,elapsed);
     drawBridges();
+    drawDocks();
     for(let i=0;i<WM.farmPlots.length;i++){
       const fp=WM.farmPlots[i];
       if(onScreen(fp.x,fp.y))drawFarmPlot(fp);
@@ -808,7 +887,7 @@ function nearestFarmPlot(){
 }
 
 function nearest(){
-  const list=[npc,anglerNpc,femaleNpc,maleNpc,...WM.structs.filter(s=>s.prompt)];
+  const list=[npc,anglerNpc,femaleNpc,maleNpc,...WM.structs.filter(s=>s.prompt||s.promptFn)];
   const gx=Math.floor(player.x),gy=Math.floor(player.y);
   if(gx>=0&&gy>=0&&gx<MAP&&gy<MAP&&WM.resGrid){
     const nearby=WM.resGrid[gy*MAP+gx];
@@ -1096,15 +1175,16 @@ const ITEM_META={
   dungeon_core:{name:'Dungeon Core',rarity:'legendary',emoji:'🔮'},
   ancient_coin:{name:'Ancient Coin',rarity:'rare',emoji:'🪙'},
   fishing_rod:{name:'Fishing Rod',rarity:'rare',emoji:'🎣'},
-  fish_minnow:{name:'Silver Minnow',rarity:'common',emoji:'🐟',edible:true,buff:15,heal:15},
-  fish_carp:{name:'River Carp',rarity:'common',emoji:'🐠',edible:true,buff:20,heal:20},
-  fish_perch:{name:'Golden Perch',rarity:'common',emoji:'🐡',edible:true,buff:20,heal:22},
-  fish_catfish:{name:'Mud Catfish',rarity:'common',emoji:'🐋',edible:true,buff:25,heal:28},
-  fish_trout:{name:'Brook Trout',rarity:'rare',emoji:'🦈',edible:true,buff:35,heal:40},
-  fish_eel:{name:'Electric Eel',rarity:'rare',emoji:'🐍',edible:true,buff:40,heal:45},
-  fish_koi:{name:'Sunburst Koi',rarity:'rare',emoji:'🎏',edible:true,buff:45,heal:55},
-  fish_crystal:{name:'Crystal Pike',rarity:'legendary',emoji:'💎',edible:true,buff:60,heal:75},
-  fish_spirit:{name:'Spirit Leviathan',rarity:'legendary',emoji:'🐉',edible:true,buff:90,heal:100}
+  // Fish item icons are cropped from the swim animation frames in assets/animals (see itemIconUrl 'anim:' support).
+  fish_minnow:{name:'Silver Minnow',rarity:'common',icon:'anim:animal_fish_silver_swim#0',emoji:'🐟',edible:true,buff:15,heal:15},
+  fish_carp:{name:'River Carp',rarity:'common',icon:'anim:animal_fish_gold_swim#2',emoji:'🐠',edible:true,buff:20,heal:20},
+  fish_perch:{name:'Golden Perch',rarity:'common',icon:'anim:animal_fish_gold_swim#0',emoji:'🐡',edible:true,buff:20,heal:22},
+  fish_catfish:{name:'Mud Catfish',rarity:'common',icon:'anim:animal_aquatic_02_swim#0',emoji:'🐋',edible:true,buff:25,heal:28},
+  fish_trout:{name:'Brook Trout',rarity:'rare',icon:'anim:animal_fish_silver_swim#3',emoji:'🦈',edible:true,buff:35,heal:40},
+  fish_eel:{name:'Electric Eel',rarity:'rare',icon:'anim:animal_fish_green_swim#0',emoji:'🐍',edible:true,buff:40,heal:45},
+  fish_koi:{name:'Sunburst Koi',rarity:'rare',icon:'anim:animal_fish_gold_swim#7',emoji:'🎏',edible:true,buff:45,heal:55},
+  fish_crystal:{name:'Crystal Pike',rarity:'legendary',icon:'anim:animal_fish_blue_swim#0',emoji:'💎',edible:true,buff:60,heal:75},
+  fish_spirit:{name:'Spirit Leviathan',rarity:'legendary',icon:'anim:animal_aquatic_01_swim#6',emoji:'🐉',edible:true,buff:90,heal:100}
 };
 
 function addToHotbarIfSpace(id){
@@ -1322,7 +1402,23 @@ const iconCache={};
 function itemIconUrl(id){
   if(!id)return'';
   if(id in iconCache)return iconCache[id];
-  const st=AS.still(id);let url='';
+  let url='';
+  if(id.startsWith('anim:')){
+    // Crop one frame of a fish swim animation into a small item icon.
+    const spec=id.slice(5).split('#'),animId=spec[0],fi=parseInt(spec[1]||'0',10)||0;
+    const a=AS.anim(animId);
+    if(a&&a.im){
+      const e=a.e,fr=e.frames&&e.frames[fi];
+      const sx=fr?(Array.isArray(fr)?fr[0]:fr.sx):0,sy=fr?(Array.isArray(fr)?fr[1]:fr.sy):0;
+      const sw=fr?(Array.isArray(fr)?fr[2]:fr.sw):(e.fw||a.im.naturalWidth),sh=fr?(Array.isArray(fr)?fr[3]:fr.sh):(e.fh||a.im.naturalHeight);
+      const cv=document.createElement('canvas');cv.width=sw;cv.height=sh;
+      const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(a.im,sx,sy,sw,sh,0,0,sw,sh);
+      try{url=cv.toDataURL('image/png');}catch(err){url='';}
+    }
+    if(url)iconCache[id]=url;
+    return url;
+  }
+  const st=AS.still(id);
   if(st&&st.im){
     const e=st.e,sx=e.sx||0,sy=e.sy||0,sw=e.sw||e.w||st.im.naturalWidth,sh=e.sh||e.h||st.im.naturalHeight;
     const cv=document.createElement('canvas');cv.width=sw;cv.height=sh;
@@ -1331,6 +1427,21 @@ function itemIconUrl(id){
   }
   if(url||AS.ready)iconCache[id]=url;
   return url;
+}
+// Fish item icons come from lazily loaded swim animations: warm them up, then redraw the HUD once the crops exist.
+function preloadItemIcons(){
+  const ids=[];
+  for(const m of Object.values(ITEM_META))if(m.icon&&m.icon.startsWith('anim:')){const a=m.icon.slice(5).split('#')[0];if(!ids.includes(a))ids.push(a);}
+  if(!ids.length)return;
+  let tries=0;
+  const tick=()=>{
+    const ready=ids.every(id=>!!AS.anim(id));
+    if(!ready&&tries++<80){setTimeout(tick,150);return;}
+    for(const k of Object.keys(iconCache))if(k.startsWith('anim:'))delete iconCache[k];
+    renderHotbar();
+    if(bagOpen)refreshBag();
+  };
+  tick();
 }
 const BAG_MIN_SLOTS=20;
 function refreshBag(){
@@ -1526,6 +1637,27 @@ function maleNpcTalk(){
   });
 }
 
+const BUILDINGS=(WM.LAYOUT&&WM.LAYOUT.BUILDINGS)||{};
+function buildPrompt(plot){
+  if(plot.built)return`${BUILDINGS[plot.built].label} (your settlement home)`;
+  const b=BUILDINGS[plot.plan],c=b.cost;
+  return`Build ${b.label} [${c.wood} wood, ${c.stone} stone]`;
+}
+function buildUse(plot){
+  if(plot.built){toast(`${BUILDINGS[plot.built].label} — built by you in New Hope Settlement.`,3000);fx.push({x:plot.x,y:plot.y-1,t:0});return;}
+  const b=BUILDINGS[plot.plan],c=b.cost;
+  if(!b)return;
+  if((player.inventory.wood||0)<c.wood||(player.inventory.stone||0)<c.stone){
+    toast(`Need ${c.wood} wood and ${c.stone} stone to build ${b.label} (you have ${player.inventory.wood||0} wood, ${player.inventory.stone||0} stone).`,3600,true);
+    AU.sfx('error');return;
+  }
+  takeItems({wood:c.wood,stone:c.stone});
+  plot.built=plot.plan;plot.still=b.still;plot.scale=b.scale;plot.shadow=b.shadow;
+  refreshBag();AU.sfx('pickup');AU.sfx('quest');
+  fx.push({x:plot.x,y:plot.y-1.2,t:0,big:true});
+  toast(`${b.label} built in New Hope Settlement!`,3600);
+  game.changed=true;autosave();
+}
 function shrinePrompt(){const q=game.progress.quest;return q===3?'Offer 2 crystals':q>=4?'Pray at shrine':'Examine shrine';}
 function shrineUse(sh){
   const q=game.progress.quest;
@@ -1631,7 +1763,7 @@ let lastTap=0;
 canvas.addEventListener('pointerdown',e=>{if(!isCoarse)return;const now=Date.now();if(now-lastTap<280)interact();lastTap=now;});
 
 // 10. PROFILE, BACKWARD-COMPATIBLE SAVE/LOAD & AUTOSAVE
-const SAVE_FORMAT='pixel-world-save',SAVE_VERSION=5,MIN_VERSION=2,AUTOSAVE_KEY='pixelworld.autosave',SETTINGS_KEY='pixelworld.settings';
+const SAVE_FORMAT='pixel-world-save',SAVE_VERSION=6,MIN_VERSION=2,AUTOSAVE_KEY='pixelworld.autosave',SETTINGS_KEY='pixelworld.settings';
 const ITEM_IDS=['wood','stone','berries','farm_crop','crystal','fishing_rod','crystal_pick','lantern','dungeon_core','ancient_coin',...FISH_TABLE.map(f=>f.id)];
 const RESPAWN={tree:30,rock:40,bush:20,crystal:60};
 const SHIRTS=[{name:'Blue',main:C.cloth,dark:C.clothDark},{name:'Green',main:C.grass,dark:C.grassDark},{name:'Gray',main:C.stone,dark:C.stoneDark},{name:'Sand',main:C.dirt,dark:C.dirtDark}];
@@ -1665,6 +1797,7 @@ function snapshot(){
     progress:{quest:game.progress.quest,tools:{...game.progress.tools},blessed:game.progress.blessed,lantern:!!game.progress.lantern,crafted:game.progress.crafted},
     dungeon:PW.dungeon?PW.dungeon.DungeonManager.serialize():null,
     farm:WM.farmPlots.map(fp=>({soil:fp.soil,stage:fp.stage,grow:round2(fp.grow)})),
+    settlement:WM.structs.filter(s=>s.kind==='plot').map(s=>s.built||null),
     world:{seed:SEED,mapSize:MAP,resources:WM.resources.map(r=>({kind:r.kind,charges:r.charges,respawn:round2(Math.max(0,r.respawn))}))}
   };
 }
@@ -1701,14 +1834,20 @@ function sanitize(d){
   const py=isLegacyMap?SPAWN.y:clampNum(p.y,.7,MAP-1.7,SPAWN.y);
   const hb=Array.isArray(d.hotbar)&&d.hotbar.length===8?d.hotbar.map(x=>ITEM_IDS.includes(x)?x:null):['fishing_rod','berries',null,null,null,null,null,null];
 
+  const farm=Array.isArray(d.farm)?d.farm:null;
+  let settlement=null;
+  const plotStructs=WM.structs.filter(s=>s.kind==='plot');
+  if(Array.isArray(d.settlement)&&d.settlement.length===plotStructs.length&&plotStructs.length>0){
+    settlement=d.settlement.map((v,i)=>(typeof v==='string'&&v===plotStructs[i].plan? v:null));
+  }
   return{
-    savedAt:clampNum(d.savedAt,0,Date.now(),Date.now()),
     profile:{name:cleanName(pr.name),shirt:Number.isInteger(pr.shirt)&&pr.shirt>=0&&pr.shirt<SHIRTS.length?pr.shirt:0},
     player:{x:px,y:py,face:FACES.includes(p.face)?p.face:'down',hp:clampInt(p.hp,1,999,100),maxHp:clampInt(p.maxHp,50,999,100)},
     inventory,hotbar:hb,
     stats:{playSeconds:clampInt(st.playSeconds,0,1e9,0),gathered,fishCaught:clampInt(st.fishCaught,0,1e9,0),rareFishCaught:clampInt(st.rareFishCaught,0,1e9,0)},
     resources:res,
     farm:Array.isArray(d.farm)?d.farm:null,
+    settlement,
     dungeon:d.dungeon||null,
     progress:{quest:clampInt(pg.quest,0,6,0),tools:{axe:tl.axe===true,pick:tl.pick===true,crystal_pick:tl.crystal_pick===true},blessed:pg.blessed===true,lantern:pg.lantern===true,crafted:clampInt(pg.crafted,0,1e6,0)}
   };
@@ -1742,6 +1881,16 @@ function applySave(c){
         WM.farmPlots[i].grow=clampNum(sf.grow,0,8,0);
       }
     });
+  }
+  if(c.settlement){
+    let si=0;
+    for(const s of WM.structs){
+      if(s.kind!=='plot')continue;
+      const plan=c.settlement[si++];
+      if(plan&&BUILDINGS[plan]&&plan===s.plan){
+        const b=BUILDINGS[plan];s.built=plan;s.still=b.still;s.scale=b.scale;s.shadow=b.shadow;
+      }
+    }
   }
   const away=Math.min(MAX_OFFLINE,Math.max(0,(Date.now()-c.savedAt)/1000));let regrown=0;
   for(const r of WM.resources)if(r.charges===0){r.respawn-=away;if(r.respawn<=0){r.charges=r.max;r.respawn=0;regrown++;}}
@@ -1910,5 +2059,6 @@ if(new URLSearchParams(location.search).has('test')){
 
 function loop(t){rawDt=Math.min((t-last)/1000||0,1);const dt=Math.min(rawDt,0.05);last=t;update(dt);requestAnimationFrame(loop);}
 AS.start();
+AS.start().then(preloadItemIcons);
 requestAnimationFrame(loop);
 })();

@@ -93,12 +93,12 @@ class BotManager{
     if(playerName)taken.add(String(playerName).trim().toLowerCase());
 
     const spawnSpots=[
-      {x:46.5,y:52.0,lake:'west'},
-      {x:53.5,y:52.0,lake:'east'},
-      {x:49.0,y:45.5,lake:'west'},
-      {x:51.5,y:55.5,lake:'east'},
-      {x:37.0,y:50.0,lake:'west'},
-      {x:63.0,y:50.0,lake:'east'}
+      {x:66.6,y:71.6,lake:'west'},
+      {x:73.4,y:71.6,lake:'east'},
+      {x:67.2,y:66.0,lake:'west'},
+      {x:73.2,y:67.4,lake:'east'},
+      {x:64.6,y:70.0,lake:'west'},
+      {x:75.2,y:70.0,lake:'east'}
     ];
 
     this.bots=[];
@@ -152,21 +152,25 @@ class BotManager{
     const pts=[];
     let cx=bot.x,cy=bot.y;
 
-    if((cx<29.0&&tx>32.5)||(cx>32.5&&tx<29.0)){
-      if(cx<29.0){pts.push({x:26.5,y:50.0},{x:34.5,y:50.0});cx=34.5;cy=50.0;}
-      else{pts.push({x:34.5,y:50.0},{x:26.5,y:50.0});cx=26.5;cy=50.0;}
+    // East Brook bridge on the East-West road (x 97.6 <-> 106.4 at y=70)
+    if((cx<97.6&&tx>106.4)||(cx>106.4&&tx<97.6)){
+      if(cx<97.6){pts.push({x:97.4,y:70.0},{x:106.6,y:70.0});cx=106.6;cy=70.0;}
+      else{pts.push({x:106.6,y:70.0},{x:97.4,y:70.0});cx=97.4;cy=70.0;}
     }
-    if((cx<67.5&&tx>71.5)||(cx>71.5&&tx<67.5)){
-      if(cx<67.5){pts.push({x:65.5,y:50.0},{x:73.5,y:50.0});cx=73.5;cy=50.0;}
-      else{pts.push({x:73.5,y:50.0},{x:65.5,y:50.0});cx=65.5;cy=50.0;}
+    // South Main Bridge over the Crystal River (x=70, y 98.4 <-> 105.6)
+    if((cy<98.4&&ty>105.6)||(cy>105.6&&ty<98.4)){
+      if(cy<98.4){pts.push({x:70.0,y:98.2},{x:70.0,y:105.8});cx=70.0;cy=105.8;}
+      else{pts.push({x:70.0,y:105.8},{x:70.0,y:98.2});cx=70.0;cy=98.2;}
     }
-    if(cy<44&&ty<44&&((cx<72.0&&tx>76.0)||(cx>76.0&&tx<72.0))){
-      if(cx<72.0){pts.push({x:70.5,y:33.0},{x:77.5,y:33.0});cx=77.5;cy=33.0;}
-      else{pts.push({x:77.5,y:33.0},{x:70.5,y:33.0});cx=70.5;cy=33.0;}
+    // West River Bridge (x=44, y 96.3 <-> 102.7)
+    if((cy<96.3&&ty>102.7)||(cy>102.7&&ty<96.3)){
+      if(cy<96.3){pts.push({x:44.0,y:96.1},{x:44.0,y:102.9});cx=44.0;cy=102.9;}
+      else{pts.push({x:44.0,y:102.9},{x:44.0,y:96.1});cx=44.0;cy=96.1;}
     }
-    if((cy<64.2&&ty>67.8)||(cy>67.8&&ty<64.2)){
-      if(cy<64.2){pts.push({x:50.0,y:62.2},{x:50.0,y:69.8});cx=50.0;cy=69.8;}
-      else{pts.push({x:50.0,y:69.8},{x:50.0,y:62.2});cx=50.0;cy=62.2;}
+    // East River Bridge (x=110, y 99.5 <-> 106.3)
+    if((cy<99.5&&ty>106.3)||(cy>106.3&&ty<99.5)){
+      if(cy<99.5){pts.push({x:110.0,y:99.3},{x:110.0,y:106.5});cx=110.0;cy=106.5;}
+      else{pts.push({x:110.0,y:106.5},{x:110.0,y:99.3});cx=110.0;cy=99.3;}
     }
 
     pts.push({x:tx,y:ty});
@@ -237,8 +241,8 @@ class BotManager{
         }
       }
       bot.status='To Northern Shrine';
-      bot.targetObj={kind:'shrine',x:50,y:18};
-      this.planRoute(bot,50+(bot.id%2===0?-1.5:1.5),19.2);
+      bot.targetObj={kind:'shrine',x:70,y:20};
+      this.planRoute(bot,70+(bot.id%2===0?-1.5:1.5),21.4);
       bot.state='MOVE';
       return;
     }
@@ -254,8 +258,8 @@ class BotManager{
     const doFish=bot.questStage===4||bot.rng()<0.55;
     if(doFish){
       const spots=bot.preferredLake==='west'
-        ?[{x:26.5,y:48.5,wx:24.5,wy:48.5,face:'left'},{x:26.5,y:51.5,wx:24.5,wy:51.5,face:'left'}]
-        :[{x:73.5,y:48.5,wx:75.5,wy:48.5,face:'right'},{x:73.5,y:51.5,wx:75.5,wy:51.5,face:'right'}];
+        ?[{x:32.5,y:75.5,wx:32.5,wy:78.8,face:'down'},{x:32.5,y:76.5,wx:32.5,wy:78.8,face:'down'}]
+        :[{x:105.5,y:50.5,wx:108.4,wy:50.5,face:'right'},{x:106.5,y:50.5,wx:108.4,wy:50.5,face:'right'}];
       const sp=spots[bot.id%spots.length];
       bot.status='Lake Fishing';
       bot.targetObj={kind:'fish_spot',wx:sp.wx,wy:sp.wy,face:sp.face};
@@ -313,7 +317,7 @@ class BotManager{
       bot.stateTimer=2.2;
       if(bot.inv.crystal>=2)bot.inv.crystal-=2;
       bot.questStage=3;
-      api.fx.push({x:50,y:17.2,t:0,big:true});
+      api.fx.push({x:70,y:20.2,t:0,big:true});
       this.say(bot,'Offered crystals at the Shrine!');
       return;
     }
@@ -443,12 +447,12 @@ class BotManager{
           bot.fishState='BITE';
           this.say(bot,'! Fish on!',1.1);
         }else if(bot.fishTimer<=0){
-          const pool=api.FISH_TABLE;
-          const pick=pool[Math.floor(bot.rng()*pool.length)];
+          const pool=api.FISH_TABLE.filter(f=>!f.monster&&f.weight>0);
+          const pick=pool.length?pool[Math.floor(bot.rng()*pool.length)]:api.FISH_TABLE[0];
           bot.inv.fish=(bot.inv.fish||0)+1;
           if(bot.questStage===4&&bot.inv.fish>=3)bot.questStage=5;
           api.fx.push({x:bot.fishTarget.x,y:bot.fishTarget.y,t:0,big:pick.rarity!=='common'});
-          this.say(bot,`Caught ${pick.icon} ${pick.name}!`,2.4);
+          this.say(bot,`Caught ${pick.name}!`,2.4);
           bot.fishState='NONE';
           bot.state='THINK';
           bot.stateTimer=1.2+bot.rng()*1.5;
@@ -597,9 +601,10 @@ class BotManager{
   }
 
   drawMinimap(mc){
+    const s=(mc.canvas?mc.canvas.width:140)/140;
     for(const bot of this.bots){
       mc.fillStyle=bot.shirt.badge;
-      mc.fillRect(Math.round(bot.x)-1,Math.round(bot.y)-1,2,2);
+      mc.fillRect(Math.round(bot.x*s)-1,Math.round(bot.y*s)-1,3,3);
     }
   }
 }

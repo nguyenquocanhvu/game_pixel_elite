@@ -78,6 +78,8 @@ const ErrorGuard={
 // ============================================================================
 // 1. GATE MANAGER (Open World Gate Spawning, Pixel Art + Shader & Radar)
 // ============================================================================
+// Overworld gate art from the packed atlas (stone rune gates + star portal + swirling portal arch).
+const GATE_STILLS={EASY:'building_parts_027',NORMAL:'building_parts_026',HARD:'building_parts_028',BRUTAL:'interactive_lamps_002'};
 const GateManager={
   gates:[],
   nextId:1,
@@ -87,8 +89,8 @@ const GateManager={
     this.nextId=1;
     const rng=mulberry32(seed);
 
-    // 1) Guaranteed discoverable EASY Gate just NW of Central Village Plaza
-    const starterSpot=this.findNearestValidSpot(45,46)||this.findNearestValidSpot(55,46);
+    // 1) Guaranteed discoverable EASY Gate in the clearing north-west of Central Town
+    const starterSpot=this.findNearestValidSpot(59,50)||this.findNearestValidSpot(56,48);
     if(starterSpot){
       this.gates.push({
         id:this.nextId++,
@@ -101,13 +103,13 @@ const GateManager={
       });
     }
 
-    // 2) Spawn remaining difficulties across distinct quadrants of the 100x100 world
+    // 2) Spawn remaining difficulties across distinct quadrants of the 140x140 world
     const anchors=[
-      {diff:'NORMAL',ax:34,ay:45},
-      {diff:'NORMAL',ax:66,ay:45},
-      {diff:'HARD',ax:38,ay:74},
-      {diff:'HARD',ax:62,ay:26},
-      {diff:'BRUTAL',ax:50,ay:82}
+      {diff:'NORMAL',ax:36,ay:42},
+      {diff:'NORMAL',ax:106,ay:36},
+      {diff:'HARD',ax:30,ay:112},
+      {diff:'HARD',ax:112,ay:116},
+      {diff:'BRUTAL',ax:70,ay:122}
     ];
     for(const a of anchors){
       const jitterX=a.ax+Math.floor((rng()-0.5)*10);
@@ -158,7 +160,7 @@ const GateManager={
     }
     if(Math.hypot(x-api.SPAWN.x,y-api.SPAWN.y)<3.8)return false;
     const WMr=PW.worldmap;
-    if(WMr)for(const[ox,oy]of[[0,0],[1,0],[0,1],[1,1]]){const tt=WMr.terrainAt(x+ox,y+oy);if(tt!=='grass'&&tt!=='rockfloor')return false;}
+    if(WMr)for(const[ox,oy]of[[0,0],[1,0],[0,1],[1,1]]){const tt=WMr.terrainAt(x+ox,y+oy);if(tt!=='grass'&&tt!=='grass2')return false;}
     if(WMr&&(WMr.reserved(x,y)||WMr.reserved(x+1,y+1)||WMr.reserved(x-1,y-1)))return false;
     if(Math.hypot(x-(WMr?WMr.SHRINE.x:50),y-(WMr?WMr.SHRINE.y-3:14))<12)return false;
     if(Math.hypot(x-api.npc.x,y-api.npc.y)<4.5)return false;
@@ -206,11 +208,11 @@ const GateManager={
   },
 
   drawGate(ctx,g,elapsed){
-    const api=PW.worldApi;
-    if(!api)return;
+    const api=PW.worldApi,SP=PW.sprites;
+    if(!api||!SP)return;
     const cfg=DIFFICULTIES[g.difficulty]||DIFFICULTIES.EASY;
     const p=api.screenPos(g.x,g.y);
-    if(p.x<-140||p.x>api.W+140||p.y<-140||p.y>api.H+140)return;
+    if(p.x<-160||p.x>api.W+160||p.y<-160||p.y>api.H+160)return;
 
     const cx=Math.round(p.x),by=Math.round(p.y);
     ctx.save();
@@ -218,61 +220,39 @@ const GateManager={
     const pulse=0.88+0.12*Math.sin(elapsed*4.2+g.id);
     ctx.save();
     ctx.globalCompositeOperation='lighter';
-    const gRad=ctx.createRadialGradient(cx,by,2,cx,by,44*pulse);
+    const gRad=ctx.createRadialGradient(cx,by,2,cx,by,54*pulse);
     gRad.addColorStop(0,cfg.glow);
     gRad.addColorStop(0.6,'rgba(30,41,59,0.12)');
     gRad.addColorStop(1,'rgba(0,0,0,0)');
     ctx.fillStyle=gRad;
-    ctx.beginPath();ctx.ellipse(cx,by,42*pulse,21*pulse,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(cx,by,52*pulse,24*pulse,0,0,Math.PI*2);ctx.fill();
     ctx.restore();
 
     ctx.strokeStyle=cfg.color;
     ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.ellipse(cx,by,24,12,0,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(cx,by,30,14,0,0,Math.PI*2);ctx.stroke();
 
-    px(ctx,cx-22,by-4,44,6,'#1e293b');
-    px(ctx,cx-20,by-6,40,3,'#334155');
-
-    px(ctx,cx-19,by-46,8,40,'#0f172a');
-    px(ctx,cx-18,by-45,6,38,'#334155');
-    px(ctx,cx-18,by-45,2,38,'#64748b');
-
-    px(ctx,cx+11,by-46,8,40,'#0f172a');
-    px(ctx,cx+12,by-45,6,38,'#334155');
-    px(ctx,cx+12,by-45,2,38,'#64748b');
-
-    const runeOn=Math.sin(elapsed*5+g.id)>-0.2;
-    if(runeOn){
-      px(ctx,cx-16,by-36,2,4,cfg.color);
-      px(ctx,cx-16,by-24,2,4,cfg.color);
-      px(ctx,cx+14,by-36,2,4,cfg.color);
-      px(ctx,cx+14,by-24,2,4,cfg.color);
+    // Gate art from the packed atlas: stone rune gates and the star portal, one still per difficulty tier.
+    const stillId=GATE_STILLS[g.difficulty]||GATE_STILLS.EASY;
+    const drew=SP.still(ctx,stillId,cx,by+5,{scale:1.35});
+    if(!drew){
+      // Procedural fallback until the sprite sheet has loaded.
+      px(ctx,cx-22,by-4,44,6,'#1e293b');
+      px(ctx,cx-19,by-46,8,40,'#0f172a');px(ctx,cx+11,by-46,8,40,'#0f172a');
+      px(ctx,cx-22,by-53,44,8,'#0f172a');px(ctx,cx-21,by-52,42,6,'#475569');
+      const vGrad=ctx.createRadialGradient(cx,by-25,2,cx,by-25,20);
+      vGrad.addColorStop(0,cfg.core);vGrad.addColorStop(0.45,cfg.color);vGrad.addColorStop(1,'#090d16');
+      ctx.fillStyle=vGrad;ctx.beginPath();ctx.ellipse(cx,by-25,11,20,0,0,Math.PI*2);ctx.fill();
+    }else{
+      // Pulsing glow over the gate opening.
+      ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.30+.22*Math.sin(elapsed*5+g.id);
+      ctx.fillStyle=cfg.glow;ctx.beginPath();ctx.ellipse(cx,by-30,20*pulse,24*pulse,0,0,Math.PI*2);ctx.fill();ctx.restore();
     }
-
-    px(ctx,cx-22,by-53,44,8,'#0f172a');
-    px(ctx,cx-21,by-52,42,6,'#475569');
-    px(ctx,cx-21,by-52,42,2,'#94a3b8');
-    px(ctx,cx-5,by-55,10,10,'#0f172a');
-    px(ctx,cx-4,by-54,8,8,cfg.color);
-    px(ctx,cx-2,by-52,4,4,cfg.core);
-
-    const vGrad=ctx.createRadialGradient(cx,by-25,2,cx,by-25,20);
-    vGrad.addColorStop(0,cfg.core);
-    vGrad.addColorStop(0.45,cfg.color);
-    vGrad.addColorStop(1,'#090d16');
-    ctx.fillStyle=vGrad;
-    ctx.beginPath();ctx.ellipse(cx,by-25,11,20,0,0,Math.PI*2);ctx.fill();
-
-    ctx.strokeStyle=cfg.core;
-    ctx.lineWidth=1.4;
-    const rot=(elapsed*3.2+g.id)%(Math.PI*2);
-    ctx.beginPath();ctx.arc(cx,by-25,6,rot,rot+Math.PI*1.25);ctx.stroke();
-    ctx.beginPath();ctx.arc(cx,by-25,3,-rot*1.5,-rot*1.5+Math.PI);ctx.stroke();
 
     for(let k=0;k<5;k++){
       const life=((elapsed*0.9+k*0.2+g.id*0.13)%1);
-      const pxX=cx+Math.sin(life*6.28+k)*12;
-      const pxY=by-6-life*44;
+      const pxX=cx+Math.sin(life*6.28+k)*14;
+      const pxY=by-6-life*56;
       ctx.globalAlpha=1-life;
       px(ctx,pxX,pxY,2,2,k%2===0?cfg.core:cfg.color);
     }
@@ -283,9 +263,9 @@ const GateManager={
     ctx.lineWidth=3;
     ctx.strokeStyle='#090d16';
     const tag=`[${cfg.id}] RIFT GATE · Lv.${cfg.lvMin}-${cfg.lvMax}`;
-    ctx.strokeText(tag,cx,by-60);
+    ctx.strokeText(tag,cx,by-74);
     ctx.fillStyle=cfg.color;
-    ctx.fillText(tag,cx,by-60);
+    ctx.fillText(tag,cx,by-74);
     ctx.textAlign='left';
     ctx.restore();
   },
@@ -330,9 +310,10 @@ const GateManager={
   },
 
   drawMinimap(mc){
+    const s=(mc.canvas?mc.canvas.width:140)/140;
     for(const g of this.gates){
       const cfg=DIFFICULTIES[g.difficulty]||DIFFICULTIES.EASY;
-      const gx=Math.round(g.x),gy=Math.round(g.y);
+      const gx=Math.round(g.x*s),gy=Math.round(g.y*s);
       mc.fillStyle='#090d16';
       mc.fillRect(gx-2,gy-2,5,5);
       mc.fillStyle=cfg.color;
@@ -853,7 +834,7 @@ const DungeonLoot={
       rewards.push({id:'dungeon_core',qty:1});
     }
     if(Math.random()<0.5){
-      const rareFish=['fish_trout','fish_koi','fish_crystal','fish_spirit'];
+      const rareFish=['fish_trout','fish_koi','fish_crystal'];
       const pick=rareFish[Math.min(rareFish.length-1,Math.floor(Math.random()*cfg.lootMult))];
       rewards.push({id:pick,qty:1});
     }
@@ -939,6 +920,8 @@ const DungeonLoot={
 // ============================================================================
 // 5. DUNGEON ENEMY SYSTEM (Procedural Pixel-Art Enemies by Difficulty)
 // ============================================================================
+// Draw scale per enemy type, matched to the overworld character size (monster frames are ~52 px tall at scale 1).
+const ENEMY_SCALE={bat:0.62,slime:0.62,goblin:0.8,wolf:0.8,elite:0.86};
 const ENEMY_POOLS={
   EASY:[
     {type:'bat',name:'Cave Bat',baseHp:30,baseAtk:7,speed:2.8,primary:'#7e22ce',secondary:'#d8b4fe',eye:'#fef08a'},
@@ -1116,14 +1099,16 @@ const DungeonEnemy={
       if(p.x<-100||p.x>api.W+100||p.y<-100||p.y>api.H+100)continue;
       const cx=Math.round(p.x),by=Math.round(p.y);
 
-      if(SP)SP.shadow(ctx,cx,by,14);
+      // Monsters are scaled to the same in-game size as the player (about 45 px tall); the elite orc is only slightly taller.
+      const sc=ENEMY_SCALE[e.type]||0.8;
+      if(SP)SP.shadow(ctx,cx,by,Math.round(8+5*sc),.26);
       ctx.save();
       const spriteType=e.type==='wolf'||e.type==='elite'?'orc':e.type;
       const spriteId=`monster_${spriteType}`;
-      const hasSprite=SP&&SP.anim(ctx,spriteId,elapsed+e.id*.11,cx,by);
+      const hasSprite=SP&&SP.anim(ctx,spriteId,elapsed+e.id*.11,cx,by,{scale:sc});
       if(!hasSprite)this.drawPixelSprite(ctx,e,cx,by,elapsed);
 
-      const bw=34,topY=by-(hasSprite?58:39);
+      const bw=hasSprite?26:30,topY=by-(hasSprite?Math.round(52*sc)+7:39);
       px(ctx,cx-bw/2,topY,bw,4,'rgba(15,23,42,0.9)');
       px(ctx,cx-bw/2,topY,Math.round(bw*(e.hp/e.maxHp)),4,'#ef4444');
 
@@ -1614,15 +1599,15 @@ const DungeonManager={
     }
     GateManager.gates=saved.gates.map(g=>({
       id:g.id||GateManager.nextId++,
-      x:Number(g.x)||45.5,
-      y:Number(g.y)||46.5,
+      x:Number(g.x)||70.5,
+      y:Number(g.y)||71.5,
       difficulty:DIFFICULTIES[g.difficulty]?g.difficulty:'EASY',
       seed:(g.seed>>>0)||12345,
       cleared:!!g.cleared,
       reach:46
     }));
-    if(!GateManager.gates.some(g=>Math.hypot(g.x-50,g.y-50)<15)){
-      const spot=GateManager.findNearestValidSpot(45,46);
+    if(!GateManager.gates.some(g=>Math.hypot(g.x-70,g.y-70)<18)){
+      const spot=GateManager.findNearestValidSpot(59,50);
       if(spot){
         GateManager.gates.unshift({
           id:GateManager.nextId++,x:spot.x+0.5,y:spot.y+0.5,
@@ -1631,7 +1616,7 @@ const DungeonManager={
       }
     }
     if(saved.active&&saved.seed&&DIFFICULTIES[saved.difficulty]){
-      this.returnPos=saved.returnPos||{x:50,y:51};
+      this.returnPos=saved.returnPos||{x:70,y:71};
       this.enterGate({
         id:0,
         x:this.returnPos.x,

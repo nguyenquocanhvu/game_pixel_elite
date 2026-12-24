@@ -13,8 +13,12 @@ const FISH_TABLE=[
   {id:'fish_eel',name:'Electric Eel',tier:'Rare',rarity:'rare',size:'large',weight:10,icon:'🐍',stamina:105,aggro:1.45},
   {id:'fish_koi',name:'Sunburst Koi',tier:'Rare',rarity:'rare',size:'medium',weight:7,icon:'🎏',stamina:98,aggro:1.35},
   {id:'fish_crystal',name:'Crystal Pike',tier:'Legendary',rarity:'legendary',size:'rare',weight:7,icon:'💎',stamina:130,aggro:1.65},
-  {id:'fish_spirit',name:'Spirit Leviathan',tier:'Legendary',rarity:'legendary',size:'rare',weight:3,icon:'🐉',stamina:155,aggro:1.85}
+  {id:'fish_spirit',name:'Spirit Leviathan',tier:'Legendary',rarity:'legendary',size:'rare',weight:0,icon:'🐉',stamina:155,aggro:1.85,monster:true,anim:'animal_aquatic_01_swim'}
 ];
+
+// The Spirit Leviathan can never be caught. It appears with 0.01% odds when a fish is hooked.
+const LEVIATHAN_CHANCE=0.0001;
+const LEVIATHAN_ANIM='animal_aquatic_01_swim';
 
 const SHADOW_PROFILES={
   small:{len:11,wid:4.2,speed:0.75,alpha:0.34,color:'#091826',finGlow:null},
@@ -24,64 +28,16 @@ const SHADOW_PROFILES={
 };
 
 const CAST_TIME=1.2;
-const tipCache=new WeakMap();
-
-function detectFrameTip(animId,frameIndex){
-  const AS=PW.assets;
-  const a=AS&&AS.anim(animId);
-  if(!a||!a.im)return null;
-  const e=a.e,im=a.im;
-  let byAnimation=tipCache.get(im);
-  if(!byAnimation){byAnimation=new Map();tipCache.set(im,byAnimation);}
-  let frames=byAnimation.get(animId);
-  if(frames===undefined){
-    try{
-      const cv=document.createElement('canvas');
-      cv.width=im.naturalWidth||im.width;
-      cv.height=im.naturalHeight||im.height;
-      const c=cv.getContext('2d',{willReadFrequently:true});
-      c.drawImage(im,0,0);
-      const pixels=c.getImageData(0,0,cv.width,cv.height).data;
-      frames=new Array(e.n);
-      for(let i=0;i<e.n;i++){
-        const fr=e.frames&&e.frames[i];
-        const isObject=fr&&!Array.isArray(fr);
-        const gridX=(i%e.cols)*e.fw,gridY=(Math.floor(i/e.cols)+(e.row0||0))*e.fh;
-        const sourceX=isObject?fr.sx:fr?fr[0]:gridX;
-        const sourceY=isObject?fr.sy:fr?fr[1]:gridY;
-        const sourceW=isObject?fr.sw:fr?fr[2]:e.fw;
-        const sourceH=isObject?fr.sh:fr?fr[3]:e.fh;
-        const cellX=isObject?(fr.cellX!=null?fr.cellX:sourceX-(fr.spriteSourceSize?.x||0)):fr?((e.fw>1)?gridX:sourceX):gridX;
-        const cellY=isObject?(fr.cellY!=null?fr.cellY:sourceY-(fr.spriteSourceSize?.y||0)):fr?((e.fh>1)?gridY:sourceY):gridY;
-        const cellW=isObject?(fr.sourceSize?.w||e.fw):e.fw;
-        const left=sourceX,top=sourceY;
-        const right=Math.min(cv.width,left+sourceW),bottom=Math.min(cv.height,top+sourceH);
-        const y0=top+Math.floor(sourceH*0.28),y1=top+Math.floor(sourceH*0.92);
-        let minX=right,maxX=left-1,minY=bottom,maxY=top-1;
-        for(let y=y0;y<Math.min(y1,bottom);y++){
-          for(let x=left;x<right;x++){
-            const p=(y*cv.width+x)*4;
-            if(pixels[p+3]<96)continue;
-            if(x<minX){minX=x;minY=y;}
-            if(x>maxX){maxX=x;maxY=y;}
-          }
-        }
-        const minLocalX=minX-cellX,maxLocalX=maxX-cellX;
-        const centerX=isObject
-          ?(fr.anchorX??fr.anchorSource?.x??(fr.sourceSize?.w||cellW)/2)
-          :(Array.isArray(fr)&&fr[4]!=null?fr[4]:(e.fax&&e.fax[i]!=null?e.fax[i]:(e.ax??cellW/2)));
-        frames[i]=(centerX-minLocalX>maxLocalX-centerX)
-          ?{x:minLocalX,y:minY-cellY}
-          :{x:maxLocalX,y:maxY-cellY};
-      }
-    }catch(err){
-      console.warn(`Unable to measure fishing rod tip for ${animId}`,err);
-      frames=null;
-    }
-    byAnimation.set(animId,frames);
-  }
-  return frames?frames[frameIndex%frames.length]||null:null;
-}
+// Rod-tip anchor measured from the art, as [x,y] source pixels relative to the frame's draw anchor
+// (the same anchor S.anim uses: frame pivot for sheet 03, fax/fay for the 704px cast frames of sheet 08).
+// player_fish_idle / player_idle_staff: held rod pose (player_character_sheet_03.webp frame 0).
+// player_fish_loop: the eight cast frames (player_character_sheet_08.webp).
+const ROD_TIP_OFFSETS={
+  player_fish_idle:[[249,-573]],
+  player_idle_staff:[[249,-573]],
+  player_fish_rod:[[249,-573]],
+  player_fish_loop:[[265,-509],[-336,-567],[-59,-650],[310,-487],[319,-389],[287,-469],[166.5,-564],[254,-510]]
+};
 
 class FishShadowPool{
   constructor(){
@@ -96,9 +52,11 @@ class FishShadowPool{
     this.shadows=[];
 
     const zones=[
-      {cx:21,cy:50,rx:5.8,ry:6.2,count:8},
-      {cx:79,cy:50,rx:5.8,ry:6.2,count:8},
-      {cx:50,cy:66,rx:16.0,ry:0.8,count:6}
+      {cx:30,cy:84,rx:9.6,ry:7.8,count:12},   // Mirror Lake (big, south-west)
+      {cx:110,cy:50,rx:4.4,ry:3.4,count:6},   // Sunny Pond (north-east)
+      {cx:70,cy:102,rx:26.0,ry:0.7,count:9},  // Crystal River (south)
+      {cx:14,cy:116,rx:2.6,ry:2.0,count:3},   // Lily Pond (south-west woods)
+      {cx:124,cy:30,rx:2.4,ry:1.8,count:3}    // Hidden Pond (north-east woods)
     ];
     const sizeOrder=['small','medium','small','large','medium','rare','small','medium'];
     let id=1;
@@ -221,6 +179,7 @@ class FishingSystem{
     this.shadows=new FishShadowPool();
 
     this.targetFish=null;
+    this.leviathan=null;
     this.cursor=0.5;
     this.cursorVel=0.65;
     this.greenStart=0.36;
@@ -233,8 +192,14 @@ class FishingSystem{
   }
 
   rollFish(){
-    let r=Math.random()*100;
+    if(Math.random()<LEVIATHAN_CHANCE){
+      const lev=FISH_TABLE.find(f=>f.monster);
+      if(lev)return lev;
+    }
+    const total=FISH_TABLE.reduce((s,f)=>s+(f.monster?0:f.weight),0);
+    let r=Math.random()*total;
     for(const f of FISH_TABLE){
+      if(f.monster)continue;
       r-=f.weight;
       if(r<=0)return f;
     }
@@ -318,6 +283,7 @@ class FishingSystem{
   startFight(){
     const api=PW.worldApi;
     const fish=this.rollFish();
+    if(fish.monster){this.startLeviathan(fish);return;}
     this.targetFish=fish;
     this.cursor=0.5;
     this.cursorVel=0.62*fish.aggro;
@@ -335,8 +301,38 @@ class FishingSystem{
     }
   }
 
+  // Leviathan encounter: the line snaps at once, the monster rises at 2x player size,
+  // bites the player for 50 HP, then sinks back into the lake. It drops no item.
+  startLeviathan(fish){
+    const api=PW.worldApi;
+    this.targetFish=fish;
+    this.leviathan={x:this.bobber.x,y:this.bobber.y,t:0,hit:false};
+    this.setState('LEVIATHAN');
+    if(api){
+      api.AU.sfx('error');
+      api.toast('SNAP! The line breaks — Spirit Leviathan rises from the lake!',2600,true);
+    }
+  }
+
+  updateLeviathan(dt){
+    const api=PW.worldApi,L=this.leviathan;
+    if(!L)return;
+    L.t+=dt;
+    if(!L.hit&&L.t>=0.75){
+      L.hit=true;
+      if(api)api.damagePlayer(50,'Spirit Leviathan');
+    }
+    if(L.t>=2.4){
+      this.leviathan=null;
+      this.targetFish=null;
+      this.setState('IDLE');
+      this.timer=0;
+    }
+  }
+
   pullAction(){
     const api=PW.worldApi;
+    if(this.state==='LEVIATHAN')return;
     if(this.state==='BITE'){
       this.startFight();
       return;
@@ -381,12 +377,13 @@ class FishingSystem{
       }
       api.fx.push({x:this.bobber.x,y:this.bobber.y,t:0,big:caught.rarity!=='common'});
       api.AU.sfx(caught.rarity==='legendary'?'shrine':'pickup');
-      api.toast(`Caught [${caught.tier}] ${caught.icon} ${caught.name}!`,3200);
+      api.toast(`Caught [${caught.tier}] ${caught.name}!`,3200);
       api.autosave();
     }
   }
 
   cancel(msg){
+    if(this.state==='LEVIATHAN')return;   // the leviathan cutscene always plays out
     const api=PW.worldApi;
     this.targetFish=null;
     this.setState('IDLE');
@@ -400,6 +397,7 @@ class FishingSystem{
   update(dt,player){
     this.shadows.update(dt,this.bobber,this.state==='FISHING_IDLE'||this.state==='BITE');
     if(this.state==='IDLE')return;
+    if(this.state==='LEVIATHAN'){this.stateElapsed+=dt;this.updateLeviathan(dt);return;}
 
     this.stateElapsed+=dt;
     this.timer-=dt;
@@ -480,10 +478,11 @@ class FishingSystem{
       ?(api.screenPos(this.bobber.x,this.bobber.y).x<api.screenPos(player.x,player.y).x)
       :(player.sideDir==='left');
 
-    if((this.state==='CAST'||this.state==='FIGHT')&&AS&&AS.anim('player_fish_loop')){
+    if(this.state==='CAST'&&AS&&AS.anim('player_fish_loop')){
       return{id:'player_fish_loop',once:false,t:this.stateElapsed,fps:10,flip,scale:0.15,clock:'elapsed'};
     }
-    if((this.state==='FISHING_IDLE'||this.state==='BITE')&&AS&&AS.anim('player_fish_idle')){
+    // FISHING_IDLE, BITE, FIGHT and LEVIATHAN share the steady rod pose so the drawn line always leaves the rod tip.
+    if(AS&&AS.anim('player_fish_idle')){
       return{id:'player_fish_idle',once:false,t:0,flip,scale:0.15};
     }
     return null;
@@ -498,26 +497,17 @@ class FishingSystem{
     const pa=this.getAtlasAnim(player);
     const animId=pa?pa.id:'player_idle_staff';
     const animAsset=AS&&AS.anim(animId);
-    const frameTime=pa&&pa.once?pa.t:Math.max(0,elapsed-(player.animT0||elapsed));
-    const frame=animAsset&&SP?SP.frame(animId,frameTime,pa&&pa.fps?pa.fps:undefined):null;
-    const tip=frame?detectFrameTip(animId,frame.i):null;
-    if(tip&&animAsset){
-      const e=animAsset.e,fr=e.frames&&e.frames[frame.i],isObject=fr&&!Array.isArray(fr);
-      const anchorX=isObject
-        ?(fr.anchorX??fr.anchorSource?.x??e.ax)
-        :(Array.isArray(fr)&&fr[4]!=null?fr[4]:(e.fax&&e.fax[frame.i]!=null?e.fax[frame.i]:e.ax));
-      const anchorY=isObject
-        ?(fr.anchorY??fr.anchorSource?.y??e.ay)
-        :(Array.isArray(fr)&&fr[5]!=null?fr[5]:(e.fay&&e.fay[frame.i]!=null?e.fay[frame.i]:e.ay));
-      const scale=(pa&&pa.scale?pa.scale:0.15)/(animAsset.e.scale||1);
-      const mirror=animAsset.e.faces==='left'?!flip:flip;   // sheets tagged faces:'left' are mirrored the other way round (see sprites.js)
-      return{
-        x:pp.x+(mirror?anchorX-tip.x:tip.x-anchorX)*scale,
-        y:pp.y+(tip.y-anchorY)*scale
-      };
-    }
-    const dir=flip?-1:1;
-    return{x:pp.x+dir*18,y:pp.y-46+(this.state==='FIGHT'?Math.sin(elapsed*18)*2:0)};
+    const table=ROD_TIP_OFFSETS[animId]||ROD_TIP_OFFSETS.player_idle_staff;
+    // Use the same frame time and fps that drawPlayer passes to S.anim.
+    const t=pa?(pa.clock==='elapsed'?pa.t:(pa.once?pa.t:(player.wphase||0))):0;
+    const frame=animAsset&&SP?SP.frame(animId,t,pa&&pa.fps?pa.fps:undefined):null;
+    const off=table[frame?frame.i%table.length:0];
+    const scale=(pa&&pa.scale?pa.scale:0.15)/(animAsset&&animAsset.e.scale?animAsset.e.scale:1);
+    const mirror=animAsset&&animAsset.e.faces==='left'?!flip:flip;   // sheets tagged faces:'left' are mirrored the other way round (see sprites.js)
+    return{
+      x:pp.x+(mirror?-off[0]:off[0])*scale,
+      y:pp.y+off[1]*scale+(this.state==='FIGHT'?Math.sin(elapsed*18)*0.6:0)
+    };
   }
 
   drawPreviewReticle(ctx,player,hasRod,elapsed){
@@ -540,31 +530,63 @@ class FishingSystem{
     ctx.restore();
   }
 
+  drawLeviathan(ctx,elapsed){
+    const api=PW.worldApi,SP=PW.sprites,L=this.leviathan;
+    if(!api||!L)return;
+    const pl=api.getPlayer?api.getPlayer():{x:L.x,y:L.y};
+    const p=api.screenPos(L.x,L.y),pp=api.screenPos(pl.x,pl.y);
+    const t=L.t;
+    // Scale 0.82 draws animal_aquatic_01_swim about 96 px tall = 2x the 48 px player body.
+    let scale,dy,alpha=1;
+    if(t<0.75){const k=t/0.75;scale=0.5+0.32*k;dy=16*(1-k);}
+    else if(t<1.5){scale=0.82;dy=Math.sin((t-0.75)*24)*1.8;}
+    else{const k=Math.min(1,(t-1.5)/0.9);scale=0.82-0.5*k;dy=28*k;alpha=Math.max(0,1-k*0.85);}
+
+    // Expanding water rings around the monster.
+    ctx.save();
+    ctx.strokeStyle='rgba(224,242,254,0.75)';
+    ctx.lineWidth=1.6;
+    for(let i=0;i<3;i++){
+      const k=(t*0.9+i*0.33)%1;
+      ctx.globalAlpha=(1-k)*0.65;
+      ctx.beginPath();ctx.ellipse(p.x,p.y+3,14+34*k,6+15*k,0,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();
+
+    if(!SP)return;
+    SP.shadow(ctx,p.x,p.y+3,34*(scale/0.82),0.22*alpha);
+    SP.anim(ctx,this.leviathanAnim||LEVIATHAN_ANIM,t+0.4,p.x,p.y+dy,{flip:p.x<pp.x,scale,alpha});
+    if(t>=0.6&&t<1.35){
+      const k=Math.min(1,(t-0.6)/0.35);
+      SP.glow(ctx,p.x,p.y-34*k,58,0.26*(1-Math.abs(t-0.95)*0.8),'rgba(56,189,248,1)');
+    }
+  }
+
   drawWorldLineAndBobber(ctx,player,elapsed){
     const api=PW.worldApi;
     if(!api||this.state==='IDLE'||this.state==='CAST')return;
+    if(this.state==='LEVIATHAN'){this.drawLeviathan(ctx,elapsed);return;}
     const pp=api.screenPos(player.x,player.y);
     const bp=api.screenPos(this.bobber.x,this.bobber.y);
     const tip=this.getRodTipScreen(player,elapsed);
 
     ctx.save();
     const tension=this.state==='BITE'||this.state==='FIGHT'||this.state==='CATCH';
-    const sag=tension?Math.sin(elapsed*20)*1.2:Math.min(18,Math.max(3,(bp.y-tip.y)*0.08))+Math.sin(elapsed*4)*1.5;
+    const dist=Math.hypot(bp.x-tip.x,bp.y-tip.y);
+    const sag=tension?Math.sin(elapsed*20)*1.2:Math.min(16,Math.max(3,dist*0.12))+Math.sin(elapsed*4)*1.5;
+    // Line leaves the rod tip, then bends under its own weight down to the bobber.
+    const c1x=tip.x+(bp.x-tip.x)*0.33,c1y=tip.y+(bp.y-tip.y)*0.30;
+    const c2x=tip.x+(bp.x-tip.x)*0.74,c2y=tip.y+(bp.y-tip.y)*0.74+sag;
+    const traceLine=()=>{ctx.beginPath();ctx.moveTo(tip.x,tip.y);ctx.bezierCurveTo(c1x,c1y,c2x,c2y,bp.x,bp.y);ctx.stroke();};
 
     ctx.lineCap='round';
     ctx.strokeStyle='rgba(9,28,42,0.55)';
-    ctx.lineWidth=1.8;
-    ctx.beginPath();
-    ctx.moveTo(tip.x,tip.y);
-    ctx.quadraticCurveTo((tip.x+bp.x)*0.5,Math.max(tip.y,bp.y)+sag,bp.x,bp.y);
-    ctx.stroke();
+    ctx.lineWidth=1.9;
+    traceLine();
 
-    ctx.strokeStyle=this.state==='FIGHT'&&this.tension>0.75?'#fca5a5':'rgba(244,248,255,0.92)';
-    ctx.lineWidth=0.8;
-    ctx.beginPath();
-    ctx.moveTo(tip.x,tip.y);
-    ctx.quadraticCurveTo((tip.x+bp.x)*0.5,Math.max(tip.y,bp.y)+sag,bp.x,bp.y);
-    ctx.stroke();
+    ctx.strokeStyle=this.state==='FIGHT'&&this.tension>0.75?'#fca5a5':'rgba(244,248,255,0.94)';
+    ctx.lineWidth=0.9;
+    traceLine();
 
     const r1=((this.ripple%1)*16)+4;
     ctx.strokeStyle=(this.state==='BITE'||this.state==='FIGHT')?'rgba(254,240,138,0.88)':'rgba(224,242,254,0.58)';
@@ -611,7 +633,9 @@ class FishingSystem{
     c.fillStyle='#94a3b8';
     c.fillText('Auto-calibrated WebP sheet',16,172);
 
-    const tipX=pxX+18,tipY=pxY-46,bx=220,by=96;
+    const revTip=((ROD_TIP_OFFSETS[activeAnim]||ROD_TIP_OFFSETS.player_idle_staff)[0]);
+    const revScale=0.15/((PW.assets&&PW.assets.anim(activeAnim)&&PW.assets.anim(activeAnim).e.scale)||1);
+    const tipX=pxX+revTip[0]*revScale,tipY=pxY+revTip[1]*revScale,bx=220,by=96;
     c.strokeStyle='rgba(244,241,222,0.9)';c.lineWidth=1.2;
     c.beginPath();c.moveTo(tipX,tipY);
     c.quadraticCurveTo((tipX+bx)*0.5,Math.max(tipY,by)+10,bx,by);c.stroke();
@@ -637,6 +661,8 @@ class FishingSystem{
 PW.fishing={
   FISH_TABLE,
   SHADOW_PROFILES,
+  LEVIATHAN_CHANCE,
+  LEVIATHAN_ANIM,
   system:new FishingSystem()
 };
 })();
