@@ -302,6 +302,8 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     <label class="chk"><input type="checkbox" id="musicChk"> Music</label>
     <label class="chk"><input type="checkbox" id="sfxChk"> Sound effects</label>
     <div class="note">Volume</div><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Volume">
+    <div class="note">Graphics quality</div><select id="gfxQuality" aria-label="Graphics quality" style="width:100%;margin:2px 0 6px"><option value="low">Low (best performance)</option><option value="medium">Medium</option><option value="ultra">Ultra</option></select>
+    <div class="note">Renderer: Canvas 2D (WebGPU/Vulkan are not available in the browser for this game)</div>
     <div id="menuStatus" class="note"></div>
     <button id="btnTitle" type="button">Save &amp; quit to title</button>
     <button id="btnClose" type="button">Resume</button>
