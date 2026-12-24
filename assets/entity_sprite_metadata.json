@@ -6569,7 +6569,7 @@
           "id": "player_sheet_01_frame_031",
           "rows": 1,
           "columns": 1,
-          "frameWidth": 195,
+          "frameWidth": 164,
           "frameHeight": 340,
           "frameCount": 1,
           "frameSizeMode": "per_frame_source_rect"
@@ -24770,7 +24770,7 @@
       "player_sheet_01_frame_031": {
         "source": "player/player_character_sheet_01.webp",
         "scale": 7.083333,
-        "frameWidth": 195,
+        "frameWidth": 164,
         "frameHeight": 340,
         "frameSizeMode": "per_frame_source_rect",
         "frameCount": 1,
@@ -24789,13 +24789,13 @@
             "cellRect": {
               "x": 1149,
               "y": 2476,
-              "w": 195,
+              "w": 164,
               "h": 340
             },
             "row": null,
             "column": null,
             "sourceSize": {
-              "w": 195,
+              "w": 164,
               "h": 340
             },
             "spriteSourceSize": {

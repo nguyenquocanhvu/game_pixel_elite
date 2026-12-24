@@ -22,7 +22,7 @@
       "category": "animals",
       "width": 1493,
       "height": 640,
-      "bytes": 191270,
+      "bytes": 256748,
       "kind": "spritesheet"
     },
     {
@@ -31,7 +31,7 @@
       "category": "animals",
       "width": 1493,
       "height": 640,
-      "bytes": 130676,
+      "bytes": 75198,
       "kind": "spritesheet"
     },
     {
@@ -40,7 +40,7 @@
       "category": "animals",
       "width": 1493,
       "height": 640,
-      "bytes": 136386,
+      "bytes": 136836,
       "kind": "spritesheet"
     },
     {
@@ -49,7 +49,7 @@
       "category": "animals",
       "width": 1493,
       "height": 640,
-      "bytes": 143652,
+      "bytes": 89844,
       "kind": "spritesheet"
     },
     {
@@ -58,7 +58,7 @@
       "category": "animals",
       "width": 1493,
       "height": 640,
-      "bytes": 127810,
+      "bytes": 103194,
       "kind": "spritesheet"
     },
     {
@@ -67,7 +67,7 @@
       "category": "animals",
       "width": 1344,
       "height": 756,
-      "bytes": 216014,
+      "bytes": 483298,
       "kind": "spritesheet"
     },
     {
@@ -76,7 +76,7 @@
       "category": "animals",
       "width": 7505,
       "height": 2932,
-      "bytes": 2169896,
+      "bytes": 2178880,
       "kind": "atlas"
     },
     {
@@ -85,7 +85,7 @@
       "category": "animals",
       "width": 1493,
       "height": 640,
-      "bytes": 156784,
+      "bytes": 165646,
       "kind": "spritesheet"
     },
     {
@@ -94,7 +94,7 @@
       "category": "animals",
       "width": 1344,
       "height": 756,
-      "bytes": 211058,
+      "bytes": 548416,
       "kind": "spritesheet"
     },
     {
@@ -184,7 +184,7 @@
       "category": "environment",
       "width": 8112,
       "height": 1636,
-      "bytes": 1622796,
+      "bytes": 1706472,
       "kind": "atlas"
     },
     {
@@ -202,7 +202,7 @@
       "category": "environment",
       "width": 1152,
       "height": 864,
-      "bytes": 122866,
+      "bytes": 809290,
       "kind": "spritesheet"
     },
     {
@@ -229,7 +229,7 @@
       "category": "environment",
       "width": 1152,
       "height": 864,
-      "bytes": 109138,
+      "bytes": 773226,
       "kind": "spritesheet"
     },
     {
@@ -301,7 +301,7 @@
       "category": "npc",
       "width": 1344,
       "height": 756,
-      "bytes": 231490,
+      "bytes": 557704,
       "kind": "spritesheet"
     },
     {
@@ -310,7 +310,7 @@
       "category": "npc",
       "width": 7184,
       "height": 5328,
-      "bytes": 4302154,
+      "bytes": 5750164,
       "kind": "atlas"
     },
     {
@@ -319,7 +319,7 @@
       "category": "npc",
       "width": 1512,
       "height": 2688,
-      "bytes": 482466,
+      "bytes": 1421180,
       "kind": "spritesheet"
     },
     {
@@ -328,7 +328,7 @@
       "category": "npc",
       "width": 1408,
       "height": 2816,
-      "bytes": 772588,
+      "bytes": 2174464,
       "kind": "spritesheet"
     },
     {
@@ -337,7 +337,7 @@
       "category": "npc",
       "width": 1408,
       "height": 2816,
-      "bytes": 680336,
+      "bytes": 2043712,
       "kind": "spritesheet"
     },
     {
@@ -346,7 +346,7 @@
       "category": "npc",
       "width": 1664,
       "height": 2496,
-      "bytes": 651812,
+      "bytes": 1808236,
       "kind": "spritesheet"
     },
     {
@@ -355,7 +355,7 @@
       "category": "npc",
       "width": 1408,
       "height": 2816,
-      "bytes": 631994,
+      "bytes": 1764932,
       "kind": "spritesheet"
     },
     {
@@ -364,7 +364,7 @@
       "category": "npc",
       "width": 1408,
       "height": 2816,
-      "bytes": 728418,
+      "bytes": 2176888,
       "kind": "spritesheet"
     },
     {
@@ -373,7 +373,7 @@
       "category": "npc",
       "width": 1664,
       "height": 2496,
-      "bytes": 651812,
+      "bytes": 1808236,
       "kind": "spritesheet"
     },
     {
@@ -382,7 +382,7 @@
       "category": "player",
       "width": 7576,
       "height": 7736,
-      "bytes": 4157274,
+      "bytes": 4862802,
       "kind": "atlas"
     },
     {
@@ -391,7 +391,7 @@
       "category": "player",
       "width": 1408,
       "height": 2816,
-      "bytes": 486662,
+      "bytes": 1846906,
       "kind": "spritesheet"
     },
     {
@@ -418,7 +418,7 @@
       "category": "player",
       "width": 2048,
       "height": 2048,
-      "bytes": 635128,
+      "bytes": 2324760,
       "kind": "spritesheet"
     },
     {
