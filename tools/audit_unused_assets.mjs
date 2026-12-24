@@ -1,0 +1,115 @@
+// Audit which atlas stills / anims are referenced by the runtime game code.
+// Usage: node tools/audit_unused_assets.mjs  -> writes reports/unused_assets.json + reports/unused_assets.md
+// A sprite counts as USED when its id appears as a JS string literal in js/*.js (excluding the atlas data,
+// the asset browser and the catalog), OR matches a template pattern such as `animal_${species}_swim`,
+// OR starts with a concatenated literal prefix such as 'ore_crystal_stage_'+stage.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SKIP = new Set(['assets/atlas.js', 'asset_browser.js', 'asset_catalog.js']);
+const jsFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js') && !SKIP.has(f));
+
+const literalIds = new Set();
+const templates = [];   // RegExp from `...${x}...`
+const prefixes = [];    // literal prefixes used in string concatenation
+const literalRe = /(['"])([A-Za-z0-9_]{4,80})\1/g;
+
+for (const file of jsFiles) {
+  const src = fs.readFileSync(path.join(ROOT, 'js', file), 'utf8');
+  const code = src
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  // template literals (supports nested braces inside ${...})
+  for (const m of code.matchAll(/`([^`\n]+)`/g)) {
+    const body = m[1];
+    if (!body.includes('${')) continue;
+    let rx = '', i = 0;
+    while (i < body.length) {
+      if (body[i] === '$' && body[i + 1] === '{') {
+        let depth = 1; i += 2;
+        while (i < body.length && depth > 0) { if (body[i] === '{') depth++; else if (body[i] === '}') depth--; i++; }
+        rx += '[A-Za-z0-9_]+';
+      } else {
+        const ch = body[i++];
+        rx += /[A-Za-z0-9_]/.test(ch) ? ch : '\\' + ch;
+      }
+    }
+    const head = body.split('${')[0];
+    if (/^[a-z][a-z0-9]*_[a-z0-9_]*$/.test(head)) templates.push(new RegExp('^' + rx + '$'));
+  }
+  // string literals
+  for (const m of code.matchAll(literalRe)) literalIds.add(m[2]);
+  // concatenated prefixes like 'ore_crystal_stage_'+stage
+  for (const m of code.matchAll(/(['"])([A-Za-z][A-Za-z0-9_]{5,})\1\s*\+/g)) prefixes.push(m[2]);
+}
+
+const atlas = loadAtlas();
+function loadAtlas() {
+  const code = fs.readFileSync(path.join(ROOT, 'assets', 'atlas.js'), 'utf8');
+  const window = {};
+  const fn = new Function('window', code + '\n;return window.PW_ATLAS;');
+  return fn(window);
+}
+// Terrain tiles are referenced through the measured PW_ATLAS.terrain family tables, never by literal id.
+const terrainIds = new Set([
+  ...Object.keys((atlas.terrain && atlas.terrain.ground && atlas.terrain.ground.tiles) || {}),
+  ...Object.keys((atlas.terrain && atlas.terrain.water && atlas.terrain.water.tiles) || {}),
+]);
+function isUsed(id) {
+  if (terrainIds.has(id)) return true;
+  if (literalIds.has(id)) return true;
+  for (const p of prefixes) if (id.startsWith(p)) return true;
+  for (const rx of templates) if (rx.test(id)) return true;
+  return false;
+}
+
+const groups = {};
+const unused = { stills: [], anims: [] };
+let usedCount = 0;
+for (const kind of ['stills', 'anims']) {
+  for (const [id, e] of Object.entries(atlas[kind] || {})) {
+    const used = isUsed(id);
+    const group = id.replace(/_\d+$/, '').replace(/_\d+_row.*$/, '').replace(/_row_\d+.*$/, '');
+    const g = (groups[group] = groups[group] || { kind, total: 0, used: 0, source: e.src || '' });
+    g.total++;
+    if (used) { g.used++; usedCount++; } else unused[kind].push({ id, src: e.src || '' });
+  }
+}
+const groupRows = Object.entries(groups)
+  .map(([group, g]) => ({ group, kind: g.kind, total: g.total, used: g.used, unused: g.total - g.used, source: g.source, fullyUnused: g.used === 0 }))
+  .sort((a, b) => b.unused - a.unused || a.group.localeCompare(b.group));
+const total = Object.keys(atlas.stills || {}).length + Object.keys(atlas.anims || {}).length;
+// Sheets (source files) that no used sprite points at.
+const usedSources = new Set();
+for (const kind of ['stills', 'anims']) for (const [id, e] of Object.entries(atlas[kind] || {})) if (isUsed(id)) usedSources.add(e.src);
+const allSources = new Set([...Object.values(atlas.stills || {}), ...Object.values(atlas.anims || {})].map((e) => e.src));
+const unusedSources = [...allSources].filter((s) => !usedSources.has(s)).sort();
+
+const report = {
+  generated_by: 'tools/audit_unused_assets.mjs',
+  scanned_files: jsFiles.map((f) => 'js/' + f),
+  totals: { sprites: total, used: usedCount, unused: total - usedCount, stills_unused: unused.stills.length, anims_unused: unused.anims.length },
+  unused_sources_never_drawn: unusedSources,
+  groups: groupRows,
+  unused_stills: unused.stills.map((u) => u.id),
+  unused_anims: unused.anims.map((u) => u.id),
+};
+fs.mkdirSync(path.join(ROOT, 'reports'), { recursive: true });
+fs.writeFileSync(path.join(ROOT, 'reports', 'unused_assets.json'), JSON.stringify(report, null, 2) + '\n');
+
+let md = '# Unused atlas assets\n\n';
+md += `Generated by \`tools/audit_unused_assets.mjs\` from ${jsFiles.length} runtime JS files.\n\n`;
+md += `- Sprites in atlas: **${total}** (stills ${Object.keys(atlas.stills || {}).length} + anims ${Object.keys(atlas.anims || {}).length})\n`;
+md += `- Used by game code: **${usedCount}**\n- Not referenced: **${total - usedCount}** (stills ${unused.stills.length}, anims ${unused.anims.length})\n\n`;
+md += '## Groups\n\n| Group | Kind | Total | Used | Unused | Status |\n|---|---|---:|---:|---:|---|\n';
+for (const g of groupRows) md += `| \`${g.group}\` | ${g.kind} | ${g.total} | ${g.used} | ${g.unused} | ${g.fullyUnused ? 'UNUSED' : g.unused ? 'partial' : 'used'} |\n`;
+md += '\n## Sheets with no used sprite\n\n';
+md += unusedSources.length ? unusedSources.map((s) => `- \`assets/${s}\``).join('\n') + '\n' : '(none)\n';
+md += '\n## Unused stills\n\n' + (unused.stills.map((u) => '`' + u.id + '`').join(', ') || '(none)') + '\n';
+md += '\n## Unused anims\n\n' + (unused.anims.map((u) => '`' + u.id + '`').join(', ') || '(none)') + '\n';
+fs.writeFileSync(path.join(ROOT, 'reports', 'unused_assets.md'), md);
+console.log(`sprites ${total}, used ${usedCount}, unused ${total - usedCount} (stills ${unused.stills.length}, anims ${unused.anims.length})`);
+console.log('unused sheets:', unusedSources.length ? unusedSources.join(', ') : '(none)');
+for (const g of groupRows.filter((g) => g.unused > 0)) console.log(`  ${g.fullyUnused ? 'UNUSED ' : 'partial'} ${g.group} ${g.used}/${g.total}`);

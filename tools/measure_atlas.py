@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageChops
 except ImportError as exc:
     raise SystemExit(
         "Pillow is required. Install it with: "
@@ -260,6 +260,15 @@ def scan_entry(
                 fax[index] if fax and index < len(fax) else entry.get("ax"),
                 fay[index] if fay and index < len(fay) else entry.get("ay"),
             ]
+        is_explicit_still = (
+            len(rectangles) == 1
+            and not isinstance(entry.get("frames"), list)
+            and all(isinstance(entry.get(key), int) for key in ("sx", "sy", "sw", "sh"))
+        )
+        if is_explicit_still and measured != rect:
+            errors.append(
+                f"{asset_id}: source rect {rect} is not the measured alpha bounds {measured}"
+            )
         frames.append(frame)
 
     if check_overlap:
@@ -293,6 +302,7 @@ def validate_packed_manifests(errors: list[str]) -> dict[str, Any]:
             continue
         with Image.open(atlas_path) as atlas_image:
             width, height = atlas_image.size
+            atlas_rgba = atlas_image.convert("RGBA")
         expected = [manifest.get("atlas_width"), manifest.get("atlas_height")]
         if expected != [width, height]:
             errors.append(
@@ -301,6 +311,8 @@ def validate_packed_manifests(errors: list[str]) -> dict[str, Any]:
             )
 
         regions = manifest.get("regions", [])
+        extrusion = int(manifest.get("extrusion_px") or 0)
+        covered = Image.new("L", (width, height), 0)
         for index, region in enumerate(regions):
             rect = [
                 region.get("x", -1),
@@ -311,11 +323,45 @@ def validate_packed_manifests(errors: list[str]) -> dict[str, Any]:
             x, y, w, h = rect
             if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > width or y + h > height:
                 errors.append(f"{path.relative_to(ROOT)}: region {index} out of bounds: {rect}")
-            if not (ROOT / "assets" / region.get("asset", "")).is_file():
+                continue
+            covered.paste(
+                255,
+                (
+                    max(0, x - extrusion),
+                    max(0, y - extrusion),
+                    min(width, x + w + extrusion),
+                    min(height, y + h + extrusion),
+                ),
+            )
+            source_path = ROOT / "assets" / region.get("asset", "")
+            if not source_path.is_file():
                 errors.append(
                     f"{path.relative_to(ROOT)}: region {index} missing source "
                     f"{region.get('asset')!r}"
                 )
+            else:
+                with Image.open(source_path) as source_image:
+                    source_rgba = source_image.convert("RGBA")
+                if source_rgba.size != (w, h):
+                    errors.append(
+                        f"{path.relative_to(ROOT)}: region {index} size {[w, h]} "
+                        f"does not match source {region.get('asset')!r} {list(source_rgba.size)}"
+                    )
+                else:
+                    # Packed atlases are stored as high-quality lossy WebP, so allow small
+                    # compression noise but still flag damaged / shifted regions.
+                    diff = ImageChops.difference(
+                        atlas_rgba.crop((x, y, x + w, y + h)), source_rgba
+                    )
+                    worst = Image.new("L", (w, h), 0)
+                    for band in diff.split():
+                        worst = ImageChops.lighter(worst, band)
+                    bad = worst.point(lambda v: 255 if v > 40 else 0).histogram()[255]
+                    if bad > max(16, int(w * h * 0.05)):
+                        errors.append(
+                            f"{path.relative_to(ROOT)}: region {index} pixels differ from source "
+                            f"{region.get('asset')!r} ({bad} pixels above tolerance)"
+                        )
             for other_index in range(index + 1, len(regions)):
                 other = regions[other_index]
                 if overlaps(rect, [other["x"], other["y"], other["width"], other["height"]]):
@@ -323,6 +369,12 @@ def validate_packed_manifests(errors: list[str]) -> dict[str, Any]:
                         f"{path.relative_to(ROOT)}: packed regions {index} and "
                         f"{other_index} overlap"
                     )
+        stray = ImageChops.subtract(atlas_rgba.getchannel("A").point(lambda v: 255 if v > 16 else 0), covered)
+        stray_bounds = stray.getbbox()
+        if stray_bounds is not None:
+            errors.append(
+                f"{path.relative_to(ROOT)}: opaque pixels outside packed regions: {list(stray_bounds)}"
+            )
         manifests[str(path.relative_to(ROOT))] = {
             "image": str(atlas_path.relative_to(ROOT)),
             "dimensions": [width, height],
