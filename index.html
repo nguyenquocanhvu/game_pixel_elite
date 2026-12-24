@@ -31,7 +31,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18232b;col
 /* Top-Right: Cached OffscreenCanvas Minimap & Action Buttons */
 #topRight{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 #minimapWrap{background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:6px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-#minimap{width:86px;height:86px;border-radius:4px;border:1px solid rgba(255,255,255,.15);image-rendering:pixelated;background:#18232b}
+#minimap{width:148px;height:148px;border-radius:4px;border:1px solid rgba(255,255,255,.15);image-rendering:pixelated;background:#18232b}
 #zoneName{font-size:9px;color:#cbd5e1;letter-spacing:.2px}
 .topBtns{display:flex;gap:4px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
 .topBtns button{font:10px ui-monospace,monospace;color:var(--cream);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 7px;cursor:pointer}
@@ -174,7 +174,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #act.bite{background:rgba(245,158,11,.95);border-color:#fef08a;color:#0f172a;animation:pulse .35s infinite alternate}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
 @media(pointer:coarse){#controls{display:block}#help{display:none}.hslot{width:36px;height:36px}}
-@media(max-width:480px){#minimap{width:74px;height:74px}#arc{--R:92px}}
+@media(max-width:480px){#minimap{width:112px;height:112px}#arc{--R:92px}}
 @media(max-height:420px){#arc{--oy:calc(70px + var(--safe-b));--R:78px}#stick{bottom:calc(46px + var(--safe-b));width:92px;height:92px}}
 /* Grid inventory: icons only, quantity badge in the corner */
 #items .bagGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
@@ -201,7 +201,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 
   <div id="topRight">
     <div id="minimapWrap">
-      <canvas id="minimap" width="100" height="100"></canvas>
+      <canvas id="minimap" width="420" height="420"></canvas>
       <div id="zoneName">Central Village</div>
     </div>
     <div class="topBtns">
@@ -337,17 +337,17 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
   <div id="help">WASD: Move · E/Space: Act · K: Attack · R: Aim · 1-8: Hotbar · I: Bag · Q: Full quests · B: Bots · Esc: Menu</div>
 </div>
-<script src="assets/atlas.js?v=v40-grid-watermark-repair"></script>
-<script src="assets/atlas_frame_crops.js?v=v40-grid-watermark-repair"></script>
-<script src="js/asset_catalog.js?v=v40-grid-watermark-repair"></script>
-<script src="js/asset_browser.js?v=v40-grid-watermark-repair"></script>
-<script src="js/assets.js?v=v40-grid-watermark-repair"></script>
-<script src="js/sprites.js?v=v40-grid-watermark-repair"></script>
-<script src="js/audio.js?v=v40-grid-watermark-repair"></script>
-<script src="js/worldmap.js?v=v40-grid-watermark-repair"></script>
-<script src="js/bot.js?v=v40-grid-watermark-repair"></script>
-<script src="js/dungeon.js?v=v40-grid-watermark-repair"></script>
-<script src="js/fishing.js?v=v40-grid-watermark-repair"></script>
-<script src="js/game.js?v=v40-grid-watermark-repair"></script>
+<script src="assets/atlas.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="assets/atlas_frame_crops.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="js/asset_catalog.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="js/asset_browser.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="js/assets.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="js/sprites.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="js/audio.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="js/worldmap.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="js/bot.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="js/dungeon.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="js/fishing.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
+<script src="js/game.js?v=v49-fish-shadows-rod-tip-line-clean-assets"></script>
 </body>
 </html>
