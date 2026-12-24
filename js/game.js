@@ -52,7 +52,7 @@ function buildWorld(){
   });
 }
 buildWorld();
-const promptStructs=WM.structs.filter(s=>s.prompt||s.promptFn);
+const promptStructs=WM.structs.filter(s=>s&&(s.prompt||s.promptFn));
 
 // 2. PLAYER, CAMERA & PROJECTION
 const perf={draw:0,low:0,drops:0};
@@ -1869,7 +1869,7 @@ function ensureGraphicsReady(){
 
 function applySave(c){
   ensureGraphicsReady();
-     buildWorld();cam.init=false;promptStructs.length=0;promptStructs.push(...WM.structs.filter(s=>s.prompt||s.promptFn));
+     buildWorld();cam.init=false;promptStructs.length=0;promptStructs.push(...WM.structs.filter(s=>s&&(s.prompt||s.promptFn)));
 
   game.profile={...c.profile};
   game.stats={playSeconds:c.stats.playSeconds,gathered:{...c.stats.gathered},fishCaught:c.stats.fishCaught||0,rareFishCaught:c.stats.rareFishCaught||0};
@@ -1916,7 +1916,7 @@ function applySave(c){
 
 function startNew(name,shirt){
   ensureGraphicsReady();
-     buildWorld();cam.init=false;promptStructs.length=0;promptStructs.push(...WM.structs.filter(s=>s.prompt||s.promptFn));
+     buildWorld();cam.init=false;promptStructs.length=0;promptStructs.push(...WM.structs.filter(s=>s&&(s.prompt||s.promptFn)));
 game.profile={name:cleanName(name),shirt};game.stats=newStats();game.progress=newProgress();player.tonic=0;
   player.hp=100;player.maxHp=100;updateHpHud();
   for(const k of Object.keys(player.inventory))delete player.inventory[k];
@@ -2025,7 +2025,7 @@ $('volRange').addEventListener('input',e=>{game.settings.volume=e.target.value/1
 $('volRange').addEventListener('change',()=>AU.sfx('ui'));
 addEventListener('pointerdown',()=>AU.unlock(),{capture:true});addEventListener('keydown',()=>AU.unlock(),{capture:true});
 $('autosaveChk').addEventListener('change',e=>{game.settings.autosave=e.target.checked;writeSettings();if(e.target.checked)autosave();refreshMenu();});
-$('gfxQuality').addEventListener('change',e=>{game.settings.graphics=e.target.value;writeSettings();dprCap=graphicsCap();resize();refreshMenu();});
+const _gq=$('gfxQuality');if(_gq)_gq.addEventListener('change',e=>{game.settings.graphics=e.target.value;writeSettings();dprCap=graphicsCap();resize();refreshMenu();});
 $('fileIn').addEventListener('change',e=>{importFile(e.target.files[0]);e.target.value='';});
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();importFile(e.dataTransfer&&e.dataTransfer.files[0]);});
