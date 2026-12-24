@@ -964,6 +964,8 @@ class WorldMap{
 
     for(const a of this.animals){
       if(a.dead){a.respawn-=dt;if(a.respawn<=0){a.dead=false;a.hp=a.maxHp;a.x=a.homeX;a.y=a.homeY;a.state='idle';a.timer=1;a.aggroT=0;a.fleeT=0;}continue;}
+      // Performance: only simulate animals near the player. Distant animals stay in place until the player approaches.
+      if(Math.abs(a.x-player.x)>28||Math.abs(a.y-player.y)>28)continue;
       if(a.hitT>0)a.hitT=Math.max(0,a.hitT-dt);
       if(a.hpShowT>0)a.hpShowT=Math.max(0,a.hpShowT-dt);
       if(a.fleeT>0)a.fleeT=Math.max(0,a.fleeT-dt);
@@ -1025,6 +1027,8 @@ class WorldMap{
 
     for(const d of this.deer){
       if(d.dead){d.respawn-=dt;if(d.respawn<=0){d.dead=false;d.hp=d.maxHp;d.x=d.hx;d.y=d.hy;d.state='idle';d.timer=1;d.fleeT=0;}continue;}
+      // Performance: only simulate deer near the player.
+      if(Math.abs(d.x-player.x)>28||Math.abs(d.y-player.y)>28)continue;
       if(d.hitT>0)d.hitT=Math.max(0,d.hitT-dt);
       if(d.hpShowT>0)d.hpShowT=Math.max(0,d.hpShowT-dt);
       if(d.fleeT>0)d.fleeT=Math.max(0,d.fleeT-dt);

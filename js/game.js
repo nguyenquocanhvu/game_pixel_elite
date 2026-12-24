@@ -20,7 +20,8 @@ const npc=WM.npc,anglerNpc=WM.anglerNpc,femaleNpc=WM.femaleNpc,maleNpc=WM.maleNp
 const AU=window.PW&&window.PW.audio||{sfx(){},unlock(){},water(){},configure(){},stats:{sfx:{}}};
 let rawDt=0,W=640,H=360,dpr=1,last=0,elapsed=0,fps=0,frames=0,fpsTime=0,dprCap=2;
 function resize(){
-  const d=Math.min(devicePixelRatio||1,2,dprCap);
+  const qCap=(game&&game.settings)?graphicsCap():2;
+  const d=Math.min(devicePixelRatio||1,2,dprCap,qCap);
   canvas.width=Math.max(1,Math.floor(innerWidth*d));
   canvas.height=Math.max(1,Math.floor(innerHeight*d));
   canvas.style.width=innerWidth+'px';
@@ -32,6 +33,9 @@ function resize(){
   dpr=d;
 }
 addEventListener('resize',resize);resize();
+function minimapInterval(){const g=game&&game.settings?game.settings.graphics:'medium';return g==='low'?.16:g==='ultra'?.05:.08;}
+function graphicsCap(){const g=game&&game.settings?game.settings.graphics:'medium';return g==='low'?1:g==='ultra'?2:1.5;}
+function groundChunkLimit(){const g=game&&game.settings?game.settings.graphics:'medium';return g==='low'?6:g==='ultra'?12:8;}
 
 let fx=[];
 const CHUNK_SIZE=16,CHUNKS_PER_SIDE=Math.ceil(MAP/CHUNK_SIZE),MAX_GROUND_CHUNKS=8;
@@ -48,6 +52,7 @@ function buildWorld(){
   });
 }
 buildWorld();
+const promptStructs=WM.structs.filter(s=>s.prompt||s.promptFn);
 
 // 2. PLAYER, CAMERA & PROJECTION
 const perf={draw:0,low:0,drops:0};
@@ -157,7 +162,7 @@ function getOrBuildChunk(cx,cy){
   ch={cv,ox,oy,w,h,dpr};
   groundChunks.set(key,ch);
   // Low-RAM guard: keep only the most recently used ground chunks, drop the oldest canvas.
-  while(groundChunks.size>MAX_GROUND_CHUNKS){const oldest=groundChunks.keys().next().value;if(oldest===key)break;groundChunks.delete(oldest);}
+  while(groundChunks.size>groundChunkLimit()){const oldest=groundChunks.keys().next().value;if(oldest===key)break;groundChunks.delete(oldest);}
   return ch;
 }
 
@@ -236,7 +241,8 @@ function drawWater(){
   ctx.fillStyle='rgba(88,196,224,.48)';ctx.fill(pS);
   ctx.fillStyle='rgba(34,120,160,.58)';ctx.fill(pD);
   ctx.fillStyle='rgba(10,52,96,.26)';ctx.fill(pC);
-  // pass 2 + 3: ripples and shoreline foam
+  // pass 2 + 3: ripples and shoreline foam (skipped on low graphics)
+  if(game.settings.graphics!=='low'){
   for(let i=0;i<tiles.length;i+=5){
     const x=tiles[i],y=tiles[i+1],px=tiles[i+2],py=tiles[i+3],d=tiles[i+4];
     ctx.drawImage(waterFr.ripple[(fi+x*2+y)&7],px-34,py-18,68,36);
@@ -253,6 +259,7 @@ function drawWater(){
       ctx.strokeStyle=`rgba(220,244,255,${.2+.18*(1-wave)})`;ctx.lineWidth=1.4;
       ctx.beginPath();ctx.moveTo(px+x0+ix,py+y0+iy);ctx.lineTo(px+x1+ix,py+y1+iy);ctx.stroke();
     }
+  }
   }
 }
 
@@ -533,7 +540,7 @@ function drawNpc(){
   let key,t=elapsed;
   if(npc.talking)key='moss_talk_'+dir;
   else if(npc.walk>0)key='moss_walk_'+dir;
-  else key='moss_idle_'+dir;
+  else key='moss_idle';
   if(!SP.anim(ctx,key,t,p.x,p.y))character(npc.x,npc.y,dir,false,C.wood,C.woodDark);
   ctx.font='bold 9px ui-monospace,monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle=C.outline;
   ctx.strokeText(npc.name,Math.round(p.x),Math.round(p.y)-66);ctx.fillStyle='#a7f3d0';ctx.fillText(npc.name,Math.round(p.x),Math.round(p.y)-66);ctx.textAlign='left';
@@ -541,7 +548,7 @@ function drawNpc(){
 
 function drawAngler(){
   const p=screenPos(anglerNpc.x,anglerNpc.y);SP.shadow(ctx,p.x,p.y,15);
-  const key=anglerNpc.talking?'npc_angler_finn_talk':(anglerNpc.walk>0?'npc_angler_finn_walk':'npc_angler_finn_idle');
+  const key=anglerNpc.talking?'npc_angler_finn_talk':(anglerNpc.walk>0?'npc_angler_finn_walk':'npc_angler_finn_fishing');
   if(!SP.anim(ctx,key,anglerNpc.talking?elapsed:0,p.x,p.y,{phase:anglerNpc.talking?0.15:0}))
     character(anglerNpc.x,anglerNpc.y,'down',false,'#d97706','#92400e');
   ctx.font='bold 9px ui-monospace,monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle=C.outline;
@@ -701,7 +708,7 @@ function drawFishing(){
 let minimapTimer=0;
 function drawMinimap(force=false){
   if(!force&&minimapTimer>0)return;
-  minimapTimer=0.08;
+  minimapTimer=minimapInterval();
   const mm=$('minimap');
   if(!mm||!WM.minimapCache)return;
   const mc=mm.getContext('2d');
@@ -733,7 +740,7 @@ function draw(){
       if(typeof PW.dungeon.render==='function')PW.dungeon.render(ctx,player,elapsed);
       else if(PW.dungeon.DungeonManager)PW.dungeon.DungeonManager.render(ctx,player,elapsed);
       if(minimapTimer<=0){
-        minimapTimer=0.08;
+        minimapTimer=minimapInterval();
         const mm=$('minimap');
         if(mm&&PW.dungeon.DungeonManager)PW.dungeon.DungeonManager.drawMinimap(mm.getContext('2d'),mm.width,mm.height,player);
       }
@@ -816,11 +823,11 @@ function draw(){
 
     drawFishing();
 
-    for(const s of WM.structs)if(s.kind==='campfire'&&onScreen(s.x,s.y)){const p=screenPos(s.x,s.y);SP.glow(ctx,p.x,p.y-12,95,.22+.05*Math.sin(elapsed*9));}
-    WM.flies.forEach((f,i)=>{if(onScreen(f.x,f.y)){const p=screenPos(f.x,f.y),pulse=.45+.35*Math.sin(elapsed*3.4+i*1.9);SP.glow(ctx,p.x,p.y-26,5,pulse,'rgba(140,255,190,1)');pixel(p.x-1,p.y-27,2,2,'#caffb2');}});
+    if(game.settings.graphics!=='low')for(const s of WM.structs)if(s.kind==='campfire'&&onScreen(s.x,s.y)){const p=screenPos(s.x,s.y);SP.glow(ctx,p.x,p.y-12,95,.22+.05*Math.sin(elapsed*9));}
+    if(game.settings.graphics!=='low')WM.flies.forEach((f,i)=>{if(onScreen(f.x,f.y)){const p=screenPos(f.x,f.y),pulse=.45+.35*Math.sin(elapsed*3.4+i*1.9);SP.glow(ctx,p.x,p.y-26,5,pulse,'rgba(140,255,190,1)');pixel(p.x-1,p.y-27,2,2,'#caffb2');}});
     for(const f of fx){const p=screenPos(f.x,f.y),k=f.t/.6;SP.still(ctx,'vfx_spark',p.x,p.y-22,{scale:(f.big?.9:.45)+.8*k,alpha:1-k});}
     drawCombatFx();
-    vignette();
+    if(game.settings.graphics!=='low')vignette();
     if(PW.dungeon&&PW.dungeon.GateManager)PW.dungeon.GateManager.drawRadarIndicator(ctx,player);
 
     if(game.started){
@@ -887,7 +894,7 @@ function nearestFarmPlot(){
 }
 
 function nearest(){
-  const list=[npc,anglerNpc,femaleNpc,maleNpc,...WM.structs.filter(s=>s.prompt||s.promptFn)];
+  const list=[npc,anglerNpc,femaleNpc,maleNpc,...promptStructs];
   const gx=Math.floor(player.x),gy=Math.floor(player.y);
   if(gx>=0&&gy>=0&&gx<MAP&&gy<MAP&&WM.resGrid){
     const nearby=WM.resGrid[gy*MAP+gx];
@@ -1077,7 +1084,7 @@ function update(dt){
   frames++;fpsTime+=rawDt;
   if(fpsTime>=.5){
     fps=Math.round(frames/fpsTime);frames=0;fpsTime=0;
-    if(!document.hidden&&!paused()&&fps<38&&dpr>1){if(++perf.low>=6){dprCap=Math.max(1,dpr-.5);perf.low=0;perf.drops++;resize();}}else perf.low=0;
+    if(game.settings.graphics!=='low'&&!document.hidden&&!paused()&&fps<38&&dpr>1){if(++perf.low>=6){dprCap=Math.max(1,dpr-.5);perf.low=0;perf.drops++;resize();}}else perf.low=0;
     const inDng=PW.dungeon&&PW.dungeon.active;
     const zn=inDng?`Dungeon [${PW.dungeon.DungeonManager.difficulty}]`:WM.getZoneLabel(player.x,player.y);
     if(zn!==domCache.zone){$('zoneName').textContent=zn;domCache.zone=zn;}
@@ -1770,7 +1777,7 @@ const SHIRTS=[{name:'Blue',main:C.cloth,dark:C.clothDark},{name:'Green',main:C.g
 const FACES=['up','down','left','right'];
 const NAME_MAX=16,MAX_STACK=999999,MAX_OFFLINE=7*86400,MAX_FILE_BYTES=1e6;
 const newStats=()=>({playSeconds:0,gathered:{wood:0,stone:0,berries:0,crystal:0},fishCaught:0,rareFishCaught:0});
-const game={started:false,profile:{name:'Traveler',shirt:0},stats:newStats(),progress:newProgress(),fileSavedAt:0,changed:false,storageOk:true,settings:{autosave:true,music:true,sfx:true,volume:.6}};
+const game={started:false,profile:{name:'Traveler',shirt:0},stats:newStats(),progress:newProgress(),fileSavedAt:0,changed:false,storageOk:true,settings:{autosave:true,music:true,sfx:true,volume:.6,graphics:'medium'}};
 let menuOpen=false;
 const paused=()=>!game.started||menuOpen||craftOpen||bagOpen||questOpen||botsOpen||fishRevOpen;
 
@@ -1862,7 +1869,8 @@ function ensureGraphicsReady(){
 
 function applySave(c){
   ensureGraphicsReady();
-  buildWorld();cam.init=false;
+     buildWorld();cam.init=false;promptStructs.length=0;promptStructs.push(...WM.structs.filter(s=>s.prompt||s.promptFn));
+
   game.profile={...c.profile};
   game.stats={playSeconds:c.stats.playSeconds,gathered:{...c.stats.gathered},fishCaught:c.stats.fishCaught||0,rareFishCaught:c.stats.rareFishCaught||0};
   game.progress={quest:c.progress.quest,tools:{...c.progress.tools},blessed:c.progress.blessed,lantern:!!c.progress.lantern,crafted:c.progress.crafted};
@@ -1908,7 +1916,8 @@ function applySave(c){
 
 function startNew(name,shirt){
   ensureGraphicsReady();
-  buildWorld();cam.init=false;game.profile={name:cleanName(name),shirt};game.stats=newStats();game.progress=newProgress();player.tonic=0;
+     buildWorld();cam.init=false;promptStructs.length=0;promptStructs.push(...WM.structs.filter(s=>s.prompt||s.promptFn));
+game.profile={name:cleanName(name),shirt};game.stats=newStats();game.progress=newProgress();player.tonic=0;
   player.hp=100;player.maxHp=100;updateHpHud();
   for(const k of Object.keys(player.inventory))delete player.inventory[k];
   player.hotbar=['fishing_rod','berries',null,null,null,null,null,null];
@@ -1923,7 +1932,7 @@ function startNew(name,shirt){
 }
 
 // ---- browser storage ----
-function readSettings(){try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY));if(s){if(typeof s.autosave==='boolean')game.settings.autosave=s.autosave;if(typeof s.music==='boolean')game.settings.music=s.music;if(typeof s.sfx==='boolean')game.settings.sfx=s.sfx;if(typeof s.volume==='number'&&isFinite(s.volume))game.settings.volume=Math.min(1,Math.max(0,s.volume));}}catch(e){}AU.configure(game.settings);}
+function readSettings(){try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY));if(s){if(typeof s.autosave==='boolean')game.settings.autosave=s.autosave;if(typeof s.music==='boolean')game.settings.music=s.music;if(typeof s.sfx==='boolean')game.settings.sfx=s.sfx;if(typeof s.volume==='number'&&isFinite(s.volume))game.settings.volume=Math.min(1,Math.max(0,s.volume));if(typeof s.graphics==='string'&&['low','medium','ultra'].includes(s.graphics))game.settings.graphics=s.graphics;}}catch(e){}dprCap=graphicsCap();resize();AU.configure(game.settings);}
 function writeSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(game.settings));}catch(e){}}
 function autosave(){if(!game.started||!game.settings.autosave)return;try{localStorage.setItem(AUTOSAVE_KEY,pack(snapshot()));game.storageOk=true;}catch(e){game.storageOk=false;}}
 function loadAutosave(){try{const t=localStorage.getItem(AUTOSAVE_KEY);if(!t)return null;const r=parseSave(t);return r.ok?r.data:null;}catch(e){return null;}}
@@ -1951,7 +1960,7 @@ async function importFile(file){
 function fmtDur(s){s=Math.floor(s);if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m';return Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m';}
 function ago(ms){return ms?fmtDur((Date.now()-ms)/1000)+' ago':'never';}
 function saveStatus(){return `Autosave ${game.settings.autosave?(game.storageOk?'ON':'ON (blocked)'):'OFF'} · File save: ${ago(game.fileSavedAt)}`;}
-function refreshMenu(){$('musicChk').checked=game.settings.music;$('sfxChk').checked=game.settings.sfx;$('volRange').value=Math.round(game.settings.volume*100);$('menuInfo').textContent=`${game.profile.name} · played ${fmtDur(game.stats.playSeconds)}`;$('menuStatus').textContent=saveStatus();$('autosaveChk').checked=game.settings.autosave;}
+function refreshMenu(){$('musicChk').checked=game.settings.music;$('sfxChk').checked=game.settings.sfx;$('volRange').value=Math.round(game.settings.volume*100);$('menuInfo').textContent=`${game.profile.name} · played ${fmtDur(game.stats.playSeconds)}`;$('menuStatus').textContent=saveStatus();$('autosaveChk').checked=game.settings.autosave;const gq=$('gfxQuality');if(gq)gq.value=game.settings.graphics;}
 function closeCraft0(){craftOpen=false;$('craft').hidden=true;}
 function openMenu(){if(!game.started||menuOpen||craftOpen)return;AU.sfx('ui');menuOpen=true;keys.clear();touchVec={x:0,y:0};player.walk=0;$('menu').hidden=false;refreshMenu();}
 function closeMenu(){if(menuOpen)AU.sfx('ui');menuOpen=false;$('menu').hidden=true;}
@@ -2016,6 +2025,7 @@ $('volRange').addEventListener('input',e=>{game.settings.volume=e.target.value/1
 $('volRange').addEventListener('change',()=>AU.sfx('ui'));
 addEventListener('pointerdown',()=>AU.unlock(),{capture:true});addEventListener('keydown',()=>AU.unlock(),{capture:true});
 $('autosaveChk').addEventListener('change',e=>{game.settings.autosave=e.target.checked;writeSettings();if(e.target.checked)autosave();refreshMenu();});
+$('gfxQuality').addEventListener('change',e=>{game.settings.graphics=e.target.value;writeSettings();dprCap=graphicsCap();resize();refreshMenu();});
 $('fileIn').addEventListener('change',e=>{importFile(e.target.files[0]);e.target.value='';});
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();importFile(e.dataTransfer&&e.dataTransfer.files[0]);});
