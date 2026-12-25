@@ -1,0 +1,106 @@
+/* OPENW 2.5D — three-screen landscape boot sequence.
+   Screen 1: NQAV × VWULABS studio card — logo images + real HTML text only.
+   Screen 2: OPENW 2.5D round logo image + HTML credits.
+   Screen 3: key art cover + AssetLoader progress bar.
+   Text uses a system sans-serif stack with full Vietnamese support; no custom/pixel font is used for boot copy. */
+html.boot-lock,html.boot-lock body{width:100%;height:100%;overflow:hidden;background:#000000;overscroll-behavior:none}
+html.boot-lock body{position:fixed;inset:0;margin:0}
+
+.boot-sequence{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:200;overflow:hidden;background:#000000;color:#fff;isolation:isolate;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","Liberation Sans",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transition:opacity .6s ease}
+.boot-sequence.is-out{opacity:0;pointer-events:none}
+.boot-sequence[hidden]{display:none!important}
+.boot-sequence img{max-width:100%;max-height:100%}
+
+/* Each screen fills the viewport on absolute black. */
+.boot-screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000000;opacity:0;visibility:hidden;pointer-events:none}
+.boot-screen.is-active{opacity:1;visibility:visible;pointer-events:auto}
+.boot-screen.is-active.is-leaving{opacity:0!important}
+
+/* Images: contain on screens 1 & 2, cover on screen 3. Pixel art keeps hard edges. */
+.boot-media{display:block;width:100%;height:100%;min-width:0;min-height:0;border:0;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.boot-media--contain{object-fit:contain;object-position:center center}
+.boot-media--cover{object-fit:cover;object-position:center center}
+.boot-screen--title .boot-media,.boot-screen--keyart .boot-media{image-rendering:pixelated;image-rendering:crisp-edges}
+
+/* ===== Screen 1 — studio card: fade-in .4s → hold 1.4s → fade-out .4s ===== */
+.boot-screen--studio{transition:opacity .4s ease}
+.boot-studio-layout{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,26px);padding:clamp(14px,4vh,48px) clamp(20px,6vw,84px)}
+.boot-studio-row{display:flex;align-items:center;justify-content:center;gap:clamp(16px,4.6vw,68px);width:100%;max-width:1080px}
+.boot-brand{display:flex;flex-direction:column;align-items:center;gap:clamp(4px,.9vh,10px);min-width:0}
+.boot-brand-logo{display:block;width:clamp(96px,15vw,220px);height:clamp(96px,21vh,225px);object-fit:contain;object-position:center;mix-blend-mode:screen;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 0 22px rgba(70,160,255,.22));-webkit-mask-image:radial-gradient(ellipse at center,#000 55%,transparent 86%);mask-image:radial-gradient(ellipse at center,#000 55%,transparent 86%)}
+.boot-brand-name{font-size:clamp(22px,3.2vw,46px);font-weight:800;line-height:1;letter-spacing:.14em;text-indent:.14em;color:#ffffff;text-transform:uppercase;text-shadow:0 0 26px rgba(125,190,255,.32)}
+.boot-brand-role{font-size:clamp(10px,1.15vw,15px);font-weight:600;line-height:1;letter-spacing:.46em;text-indent:.46em;color:#93c5fd;text-transform:uppercase}
+.boot-studio-x{flex:none;font-size:clamp(20px,2.7vw,38px);font-weight:300;line-height:1;color:#64748b;transform:translateY(-8px)}
+.boot-agents{display:flex;flex-direction:column;align-items:center;gap:clamp(4px,.8vh,8px);max-width:100%}
+.boot-agents-label{font-size:clamp(10px,1.1vw,13px);font-weight:800;line-height:1;letter-spacing:.42em;text-indent:.42em;color:#fbbf24;text-transform:uppercase}
+.boot-agents-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;font-size:clamp(9px,1vw,12px);font-weight:600;line-height:1.7;letter-spacing:.16em;color:#cbd5e1;text-transform:uppercase}
+.boot-agents-row span{display:inline-flex;align-items:center;white-space:nowrap}
+.boot-agents-row span+span::before{content:"·";margin:0 .6em;color:#64748b}
+.boot-studio-foot{font-size:clamp(9px,.95vw,11px);font-weight:600;line-height:1;letter-spacing:.36em;text-indent:.36em;color:#64748b;text-transform:uppercase}
+
+/* ===== Screen 2 — title logo: fade-in .3s → 1.4s gentle zoom scale(1)→1.03 → fade-out .3s ===== */
+.boot-screen--title{transition:opacity .3s ease}
+.boot-title-zoom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:scale(1);will-change:transform}
+.boot-screen--title.is-active .boot-title-zoom{animation:bootTitleZoom 1.4s ease-out .3s forwards}
+@keyframes bootTitleZoom{from{transform:scale(1)}to{transform:scale(1.03)}}
+.boot-title-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.5vh,16px);width:100%;height:100%;padding:clamp(10px,3vh,28px) 24px}
+.boot-title-logo{display:flex;align-items:center;justify-content:center;width:min(70vw,64vh);height:min(64vh,70vw);max-width:680px;max-height:680px;flex:none}
+.boot-title-logo img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none;-webkit-user-drag:none}
+.boot-title-meta{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.boot-title-studio{font-size:clamp(11px,1.25vw,16px);font-weight:800;line-height:1.3;letter-spacing:.32em;text-indent:.32em;color:#e2e8f0;text-transform:uppercase}
+.boot-title-rights{font-size:clamp(8px,.9vw,11px);font-weight:600;line-height:1.4;letter-spacing:.26em;text-indent:.26em;color:#64748b;text-transform:uppercase}
+
+/* ===== Screen 3 — key art cover + bottom-only dark gradient ===== */
+.boot-screen--keyart{display:block;opacity:0;transition:opacity .5s ease}
+.boot-screen--keyart.is-active{opacity:1}
+.boot-keyart-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center}
+.boot-keyart-shade{position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(to top,rgba(0,0,0,.92) 0%,rgba(0,0,0,.74) 10%,rgba(0,0,0,.42) 22%,rgba(0,0,0,.12) 36%,rgba(0,0,0,0) 52%),
+  linear-gradient(to bottom,rgba(0,0,0,.28) 0%,rgba(0,0,0,0) 16%)}
+
+/* Pixel loading bar: 88% wide, centred, 24px above the bottom edge, 6px thin. */
+.boot-loader{position:absolute;left:50%;bottom:24px;width:88%;transform:translateX(-50%);z-index:4;pointer-events:none}
+.boot-loader-meta{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:9px;min-height:18px;font-size:clamp(11px,1.15vw,14px);line-height:1.35;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#f8fafc;text-shadow:0 2px 8px #000,0 0 12px rgba(0,0,0,.85)}
+.boot-loader-status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.boot-loader-percent{flex:none;color:#facc15;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.03em;text-shadow:0 2px 8px #000,0 0 10px rgba(250,204,21,.35)}
+.boot-bar{position:relative;width:100%;height:6px;background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.38);border-radius:1px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 2px 10px rgba(0,0,0,.55)}
+.boot-bar i{display:block;width:0%;height:100%;background:repeating-linear-gradient(90deg,#facc15 0 10px,#f59e0b 10px 12px);box-shadow:0 0 10px rgba(250,204,21,.65);transition:width .2s linear;image-rendering:pixelated}
+.boot-bar::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 2px,transparent 2px 10px);mix-blend-mode:multiply}
+
+/* 100% state: the bar is replaced by a blinking start prompt. */
+.boot-ready{display:none;align-items:center;justify-content:center;width:100%;min-height:30px;text-align:center;font-size:clamp(13px,1.45vw,18px);line-height:1.25;font-weight:800;letter-spacing:.15em;color:#fef3c7;text-shadow:0 2px 10px #000,0 0 16px rgba(250,204,21,.55);animation:bootReadyBlink 1s steps(2,end) infinite}
+.boot-loader.is-ready .boot-loader-meta,.boot-loader.is-ready .boot-bar{display:none}
+.boot-loader.is-ready .boot-ready{display:flex}
+@keyframes bootReadyBlink{0%,49%{opacity:1}50%,100%{opacity:.28}}
+
+/* Intro skip hint — shown only on screens 1 & 2. */
+.boot-skip-hint{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:5;display:none;padding:6px 10px;border:1px solid rgba(255,255,255,.28);border-radius:3px;background:rgba(0,0,0,.46);color:rgba(255,255,255,.78);font-size:10px;font-weight:700;line-height:1.2;letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
+.boot-sequence[data-phase="studio"] .boot-skip-hint,.boot-sequence[data-phase="title"] .boot-skip-hint{display:block;animation:bootHintPulse 1.8s ease-in-out infinite}
+@keyframes bootHintPulse{0%,100%{opacity:.45}50%{opacity:.9}}
+
+/* Compact landscape phones (e.g. 844×390): keep both logos and all text inside the viewport. */
+@media (orientation:landscape) and (max-height:470px){
+  .boot-studio-layout{gap:8px;padding:10px 20px}
+  .boot-studio-row{gap:clamp(14px,4vw,44px)}
+  .boot-brand-logo{width:clamp(76px,14vw,128px);height:clamp(76px,19vh,128px)}
+  .boot-brand-name{font-size:clamp(18px,3vw,28px)}
+  .boot-brand-role{font-size:10px;letter-spacing:.38em;text-indent:.38em}
+  .boot-studio-x{font-size:22px}
+  .boot-agents-label{font-size:10px}
+  .boot-agents-row{font-size:9px;line-height:1.5}
+  .boot-studio-foot{font-size:9px}
+  .boot-title-card{gap:6px;padding:8px 18px}
+  .boot-title-logo{width:min(58vw,62vh);height:min(62vh,58vw)}
+  .boot-title-studio{font-size:10px}
+  .boot-title-rights{font-size:8px}
+  .boot-loader{bottom:24px}
+  .boot-loader-meta{font-size:10px;margin-bottom:7px}
+  .boot-ready{font-size:12px;letter-spacing:.11em}
+  .boot-skip-hint{font-size:9px;padding:4px 8px}
+}
+@media (prefers-reduced-motion:reduce){
+  .boot-screen--title.is-active .boot-title-zoom{animation:none;transform:scale(1)}
+  .boot-ready{animation:none;opacity:1}
+  .boot-skip-hint{animation:none}
+  .boot-bar i{transition:none}
+}
