@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101820">
 <link rel="icon" href="data:,">
-<title>Pixel World — Open World Edition</title>
+<title>OPENW 2.5D — Open World</title>
+<link rel="stylesheet" href="css/boot/boot.css?v=v56-boot-text-layout">
 <style>
 :root{
   color-scheme:dark;
@@ -128,6 +129,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18232b;col
 .recipe button{width:auto;min-width:84px;margin:0}
 .recipe button:disabled{opacity:.45}
 .panel input[type=range]{width:100%;margin:2px 0 6px}
+.panel select{font:inherit;font-size:12px;color:var(--cream);background:#0f172a;border:1px solid #475569;border-radius:5px;padding:7px}
 
 /* ===== V3.3 HUD / mobile layout ===== */
 :root{--safe-b:env(safe-area-inset-bottom,0px);--safe-r:env(safe-area-inset-right,0px);--safe-l:env(safe-area-inset-left,0px);--safe-t:env(safe-area-inset-top,0px)}
@@ -169,6 +171,11 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #arc{position:absolute;right:0;bottom:0;width:0;height:0;--R:98px;--ox:calc(56px + var(--safe-r));--oy:calc(104px + var(--safe-b))}
 .touchbtn{position:absolute;box-sizing:border-box;flex:none;display:grid;place-items:center;padding:0;margin:0;aspect-ratio:1/1;border-radius:9999px;border:2px solid var(--line);background:var(--panel);color:var(--cream);font:bold 12px ui-monospace,monospace;letter-spacing:.5px;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:none;text-size-adjust:none;box-shadow:0 4px 12px rgba(0,0,0,.45);zoom:1;transform:none}
 .touchbtn:active{filter:brightness(1.35);transform:scale(.94)}
+.touchbtn canvas{width:30px;height:30px;image-rendering:pixelated;pointer-events:none}
+#skill1,#skill2{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;right:calc(var(--ox) + var(--R)*.7193 + 17px);padding:0;gap:0}
+#skill1{bottom:calc(var(--oy) + var(--R)*.6947 + 42px);background:rgba(88,28,135,.9);border-color:#c4b5fd}
+#skill2{bottom:calc(var(--oy) + var(--R)*.6947 + 94px);background:rgba(6,78,59,.9);border-color:#6ee7b7}
+.touchbtn .skk{position:absolute;right:3px;bottom:1px;font-size:7px;line-height:1;color:#e2e8f0;text-shadow:0 1px 2px #000}
 #atk{width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important;right:calc(var(--ox) + var(--R)*.7193 - 34px);bottom:calc(var(--oy) + var(--R)*.6947 - 34px);background:rgba(153,27,27,.88);border-color:#fca5a5;font-size:13px}
 #act{width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;right:calc(var(--ox) + var(--R)*.9962 - 30px);bottom:calc(var(--oy) + var(--R)*.0872 - 30px);background:rgba(21,94,117,.88);border-color:#67e8f9}
 #bag{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;right:calc(var(--ox) + var(--R)*.1219 - 28px);bottom:calc(var(--oy) + var(--R)*.9925 - 28px);background:rgba(55,48,163,.88);border-color:#a5b4fc}
@@ -189,9 +196,58 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #bagDetail{min-height:44px;margin-top:9px;padding:8px 10px;background:rgba(15,23,42,.65);border:1px solid #334155;border-radius:8px;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #bagDetail .bd-name{font-weight:bold}#bagDetail .bd-gear{width:100%;color:#9fd88a;font-size:10px}
 #bagDetail button{width:auto;margin:0 0 0 auto;padding:5px 12px;font-size:11px}
+
 </style>
 </head>
 <body>
+<div id="bootSequence" class="boot-sequence" role="dialog" aria-modal="true" aria-label="OPENW 2.5D boot sequence">
+  <section class="boot-screen boot-screen--studio" id="bootStudio" aria-hidden="true">
+    <div class="boot-studio-layout">
+      <div class="boot-studio-row">
+        <div class="boot-brand">
+          <img class="boot-brand-logo" src="assets/boot/boot_logo_nqav.png" alt="NQAV logo" draggable="false" decoding="async">
+          <div class="boot-brand-name">NQAV</div>
+          <div class="boot-brand-role">DEV</div>
+        </div>
+        <div class="boot-studio-x" aria-hidden="true">×</div>
+        <div class="boot-brand">
+          <img class="boot-brand-logo" src="assets/boot/boot_logo_vwulabs.png" alt="VWULABS logo" draggable="false" decoding="async">
+          <div class="boot-brand-name">VWULABS</div>
+          <div class="boot-brand-role">STUDIO</div>
+        </div>
+      </div>
+      <div class="boot-agents">
+        <div class="boot-agents-label">AI AGENTS</div>
+        <div class="boot-agents-row"><span>GPT</span><span>Claude</span><span>Gemini</span><span>Free Buff</span><span>Copilot</span></div>
+      </div>
+      <div class="boot-studio-foot">OPENW 2.5D</div>
+    </div>
+  </section>
+  <section class="boot-screen boot-screen--title" id="bootTitle" aria-hidden="true">
+    <div class="boot-title-zoom">
+      <div class="boot-title-card">
+        <div class="boot-title-logo"><img class="boot-media boot-media--contain" id="bootTitleImg" src="assets/boot/boot_title.png" alt="OPENW 2.5D" draggable="false" decoding="async"></div>
+        <div class="boot-title-meta">
+          <div class="boot-title-studio">NQAV × VWULABS</div>
+          <div class="boot-title-rights">ALL RIGHTS RESERVED</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="boot-screen boot-screen--keyart" id="bootKeyart" aria-hidden="true">
+    <img class="boot-media boot-media--cover boot-keyart-img" id="bootKeyartImg" src="assets/boot/boot_keyart.png" alt="" draggable="false" decoding="async">
+    <div class="boot-keyart-shade" aria-hidden="true"></div>
+    <div class="boot-loader" id="bootLoader">
+      <div class="boot-loader-meta">
+        <span class="boot-loader-status" id="bootStatus">Đang khởi tạo...</span>
+        <span class="boot-loader-percent" id="bootPercent">0%</span>
+      </div>
+      <div class="boot-bar" id="bootBar" role="progressbar" aria-label="Asset loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bootBarFill"></i></div>
+      <div class="boot-ready" id="bootReady" hidden>CHẠM VÀO MÀN HÌNH ĐỂ BẮT ĐẦU</div>
+    </div>
+  </section>
+  <div class="boot-skip-hint" aria-hidden="true">CHẠM ĐỂ BỎ QUA</div>
+</div>
 <canvas id="game"></canvas>
 <div id="hud">
   <div id="topLeft">
@@ -210,6 +266,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
         <button id="toolsBtn" type="button" aria-expanded="false" aria-controls="toolsMenu">🛠 Tools</button>
         <div id="toolsMenu" hidden>
           <button id="fishRevBtn" type="button">🎣 Fish</button>
+          <button id="skillsBtn" type="button">✨ Skills</button>
           <button id="assetBrowserBtn" type="button">🧩 Assets</button>
           <button id="botsBtn" type="button">🤖 Bots (6)</button>
         </div>
@@ -283,7 +340,9 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   <div id="controls">
     <div id="stick"><div id="knob"></div></div>
     <div id="arc">
-      <button id="atk" class="touchbtn" type="button" aria-label="Attack">ATK</button>
+      <button id="atk" class="touchbtn" type="button" aria-label="Basic attack">ATK</button>
+      <button id="skill1" class="touchbtn" type="button" aria-label="Skill 1"><canvas id="skill1Icon" width="48" height="48"></canvas><span class="skk">J</span></button>
+      <button id="skill2" class="touchbtn" type="button" aria-label="Skill 2"><canvas id="skill2Icon" width="48" height="48"></canvas><span class="skk">L</span></button>
       <button id="act" class="touchbtn" type="button" aria-label="Action">ACT</button>
       <button id="bag" class="touchbtn" type="button" aria-label="Bag">BAG</button>
     </div>
@@ -305,6 +364,9 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     <div class="note">Volume</div><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Volume">
     <div class="note">Graphics quality</div><select id="gfxQuality" aria-label="Graphics quality" style="width:100%;margin:2px 0 6px"><option value="low">Low (best performance)</option><option value="medium">Medium</option><option value="ultra">Ultra</option></select>
     <div class="note">Renderer: Canvas 2D (WebGPU/Vulkan are not available in the browser for this game)</div>
+    <div class="note">Combat skill 1 (J)</div><select id="skill1Select" aria-label="Skill 1" style="width:100%;margin:2px 0 6px"></select>
+    <div class="note">Combat skill 2 (L)</div><select id="skill2Select" aria-label="Skill 2" style="width:100%;margin:2px 0 6px"></select>
+    <div class="note">Season event</div><select id="eventSelect" aria-label="Season event" style="width:100%;margin:2px 0 6px"><option value="auto">Auto (real month)</option><option value="winter">Winter · snow</option><option value="spring">Spring · petals</option><option value="summer">Summer · fireflies</option><option value="autumn">Autumn · leaves</option></select>
     <div id="menuStatus" class="note"></div>
     <button id="btnTitle" type="button">Save &amp; quit to title</button>
     <button id="btnClose" type="button">Resume</button>
@@ -338,19 +400,21 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   </section>
 
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
-  <div id="help">WASD: Move · E/Space: Act · K: Attack · R: Aim · 1-8: Hotbar · I: Bag · Q: Full quests · B: Bots · Esc: Menu</div>
+  <div id="help">WASD: Move · E/Space: Act · K: Attack · J/L: Skills · R: Aim · 1-8: Hotbar · I: Bag · Q: Full quests · B: Bots · Esc: Menu</div>
 </div>
-<script src="assets/atlas.js?v=v52-mobile-ui"></script>
-<script src="assets/atlas_frame_crops.js?v=v52-mobile-ui"></script>
-<script src="js/asset_catalog.js?v=v52-mobile-ui"></script>
-<script src="js/asset_browser.js?v=v52-mobile-ui"></script>
-<script src="js/assets.js?v=v52-mobile-ui"></script>
-<script src="js/sprites.js?v=v52-mobile-ui"></script>
-<script src="js/audio.js?v=v52-mobile-ui"></script>
-<script src="js/worldmap.js?v=v52-mobile-ui"></script>
-<script src="js/bot.js?v=v52-mobile-ui"></script>
-<script src="js/dungeon.js?v=v52-mobile-ui"></script>
-<script src="js/fishing.js?v=v52-mobile-ui"></script>
-<script src="js/game.js?v=v52-mobile-ui"></script>
+<script src="assets/atlas.js?v=v56-boot-text-layout"></script>
+<script src="assets/atlas_frame_crops.js?v=v56-boot-text-layout"></script>
+<script src="js/asset_catalog.js?v=v56-boot-text-layout"></script>
+<script src="js/asset_browser.js?v=v56-boot-text-layout"></script>
+<script src="js/assets.js?v=v56-boot-text-layout"></script>
+<script src="js/sprites.js?v=v56-boot-text-layout"></script>
+<script src="js/audio.js?v=v56-boot-text-layout"></script>
+<script src="js/boot/asset_loader.js?v=v56-boot-text-layout"></script>
+<script src="js/boot/boot_sequence.js?v=v56-boot-text-layout"></script>
+<script src="js/worldmap.js?v=v56-boot-text-layout"></script>
+<script src="js/bot.js?v=v56-boot-text-layout"></script>
+<script src="js/dungeon.js?v=v56-boot-text-layout"></script>
+<script src="js/fishing.js?v=v56-boot-text-layout"></script>
+<script src="js/game.js?v=v56-boot-text-layout"></script>
 </body>
 </html>
