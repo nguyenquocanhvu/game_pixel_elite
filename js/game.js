@@ -19,8 +19,9 @@ const npc=WM.npc,anglerNpc=WM.anglerNpc,femaleNpc=WM.femaleNpc,maleNpc=WM.maleNp
 
 const AU=window.PW&&window.PW.audio||{sfx(){},unlock(){},water(){},configure(){},stats:{sfx:{}}};
 let rawDt=0,W=640,H=360,dpr=1,last=0,elapsed=0,fps=0,frames=0,fpsTime=0,dprCap=2;
+var gameSettings=null;
 function resize(){
-  const qCap=(game&&game.settings)?graphicsCap():2;
+  const qCap=(gameSettings)?graphicsCap():2;
   const d=Math.min(devicePixelRatio||1,2,dprCap,qCap);
   canvas.width=Math.max(1,Math.floor(innerWidth*d));
   canvas.height=Math.max(1,Math.floor(innerHeight*d));
@@ -33,9 +34,9 @@ function resize(){
   dpr=d;
 }
 addEventListener('resize',resize);resize();
-function minimapInterval(){const g=game&&game.settings?game.settings.graphics:'medium';return g==='low'?.16:g==='ultra'?.05:.08;}
-function graphicsCap(){const g=game&&game.settings?game.settings.graphics:'medium';return g==='low'?1:g==='ultra'?2:1.5;}
-function groundChunkLimit(){const g=game&&game.settings?game.settings.graphics:'medium';return g==='low'?6:g==='ultra'?12:8;}
+function minimapInterval(){const g=gameSettings?gameSettings.graphics:'medium';return g==='low'?.16:g==='ultra'?.05:.08;}
+function graphicsCap(){const g=gameSettings?gameSettings.graphics:'medium';return g==='low'?1:g==='ultra'?2:1.5;}
+function groundChunkLimit(){const g=gameSettings?gameSettings.graphics:'medium';return g==='low'?6:g==='ultra'?12:8;}
 
 let fx=[];
 const CHUNK_SIZE=16,CHUNKS_PER_SIDE=Math.ceil(MAP/CHUNK_SIZE),MAX_GROUND_CHUNKS=8;
@@ -1778,6 +1779,7 @@ const FACES=['up','down','left','right'];
 const NAME_MAX=16,MAX_STACK=999999,MAX_OFFLINE=7*86400,MAX_FILE_BYTES=1e6;
 const newStats=()=>({playSeconds:0,gathered:{wood:0,stone:0,berries:0,crystal:0},fishCaught:0,rareFishCaught:0});
 const game={started:false,profile:{name:'Traveler',shirt:0},stats:newStats(),progress:newProgress(),fileSavedAt:0,changed:false,storageOk:true,settings:{autosave:true,music:true,sfx:true,volume:.6,graphics:'medium'}};
+gameSettings=game.settings;
 let menuOpen=false;
 const paused=()=>!game.started||menuOpen||craftOpen||bagOpen||questOpen||botsOpen||fishRevOpen;
 
