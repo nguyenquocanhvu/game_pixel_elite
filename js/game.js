@@ -36,9 +36,10 @@ function resize(){
 addEventListener('resize',resize);resize();
 function minimapInterval(){const g=gameSettings?gameSettings.graphics:'medium';return g==='low'?.16:g==='ultra'?.05:.08;}
 function graphicsCap(){const g=gameSettings?gameSettings.graphics:'medium';return g==='low'?1:g==='ultra'?2:1.5;}
-function groundChunkLimit(){const g=gameSettings?gameSettings.graphics:'medium';return g==='low'?6:g==='ultra'?12:8;}
+function groundChunkLimit(){const g=gameSettings?gameSettings.graphics:'medium';return g==='low'?8:g==='ultra'?16:12;}
 
 let fx=[];
+let reviveFx=null,worldTreeAwake=0;
 const CHUNK_SIZE=16,CHUNKS_PER_SIDE=Math.ceil(MAP/CHUNK_SIZE),MAX_GROUND_CHUNKS=8;
 const groundChunks=new Map();
 
@@ -61,7 +62,8 @@ const player={
   x:SPAWN.x,y:SPAWN.y,px:0,py:0,face:'down',sideDir:'right',dir8:'down',walk:0,
   hp:100,maxHp:100,invuln:0,
   inventory:{},hotbar:['fishing_rod','berries',null,null,null,null,null,null],slot:0,
-  target:null,action:null,dialogue:false,tonic:0,sprint:false,wphase:0,animId:'player_walk_down',animT0:0
+  target:null,action:null,dialogue:false,tonic:0,sprint:false,wphase:0,animId:'player_walk_down',animT0:0,
+  skills:['beam','star'],skillCd:[0,0,0]
 };
 const cam={x:0,y:0,init:false};
 
@@ -648,18 +650,76 @@ function drawCampfire(x,y){
   SP.glow(ctx,x,y-16,40,.2+.06*flick,'rgba(255,170,70,1)');
 }
 
+// Seasonal weather and JS-drawn snowmen. The event is visual only and never blocks the game loop.
+const weatherSnowmen=[{x:67.2,y:27.5},{x:63.5,y:21.4},{x:76.5,y:21.4}];
+let weatherSeason='',weatherParts=[];
+function activeSeason(){
+  const e=(gameSettings&&gameSettings.event)||'auto';
+  if(e!=='auto')return e;
+  const m=new Date().getMonth();
+  return m===11||m===0||m===1?'winter':m>=2&&m<=4?'spring':m>=5&&m<=7?'summer':'autumn';
+}
+function initWeather(){
+  const season=activeSeason();if(season===weatherSeason)return;weatherSeason=season;
+  const n=season==='winter'?90:season==='summer'?46:60;weatherParts=[];
+  for(let i=0;i<n;i++)weatherParts.push({x:Math.random()*Math.max(1,W),y:Math.random()*Math.max(1,H),z:.3+Math.random()*.7,sp:.5+Math.random()*1.5,ph:Math.random()*6.283,size:.8+Math.random()*2.4});
+}
+function drawSnowman(s){
+  const p=screenPos(s.x,s.y),x=Math.round(p.x),y=Math.round(p.y+Math.sin(elapsed*1.2+s.x)*0.8);
+  SP.shadow(ctx,x,y,18,.22);
+  const body=(cx,cy,r,fill)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.arc(cx,cy,r,0,6.283);ctx.fill();ctx.strokeStyle='rgba(125,160,195,.75)';ctx.lineWidth=1;ctx.stroke();};
+  // stick arms behind body
+  ctx.strokeStyle='#7c4a2d';ctx.lineWidth=2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x-9,y-27);ctx.lineTo(x-21,y-36);ctx.moveTo(x-15,y-32);ctx.lineTo(x-19,y-27);ctx.moveTo(x+9,y-27);ctx.lineTo(x+21,y-36);ctx.moveTo(x+15,y-32);ctx.lineTo(x+19,y-27);ctx.stroke();
+  body(x,y-10,11,'#dce9f6');body(x,y-24,8,'#eef7ff');body(x,y-36,6,'#ffffff');
+  // hat
+  ctx.fillStyle='#0f172a';ctx.fillRect(x-7,y-45,14,3);ctx.fillRect(x-4,y-53,8,9);
+  ctx.fillStyle='#a3e635';ctx.fillRect(x-4,y-46,8,2);
+  // face
+  ctx.fillStyle='#0f172a';ctx.fillRect(x-3,y-39,2,2);ctx.fillRect(x+1,y-39,2,2);
+  ctx.fillStyle='#f97316';ctx.beginPath();ctx.moveTo(x,y-36);ctx.lineTo(x+8,y-34);ctx.lineTo(x,y-33);ctx.closePath();ctx.fill();
+  // scarf
+  ctx.fillStyle='#ef4444';ctx.fillRect(x-7,y-30,14,3);ctx.fillRect(x+3,y-28,3,10);
+  // buttons
+  ctx.fillStyle='#111827';ctx.fillRect(x-1,y-24,2,2);ctx.fillRect(x-1,y-16,2,2);
+  SP.glow(ctx,x,y-34,22,.05+.03*Math.sin(elapsed*2+s.x),'rgba(190,230,255,1)');
+}
+function drawWeather(dt){
+  initWeather();
+  const season=weatherSeason,low=gameSettings&&gameSettings.graphics==='low';
+  const parts=low?weatherParts.filter((_,i)=>i%3===0):weatherParts;
+  const wind=season==='winter'?18:season==='autumn'?24:season==='spring'?14:6;
+  for(const p of parts){
+    const fall=season==='winter'?38:season==='autumn'?27:season==='spring'?19:8;
+    p.y+=p.sp*fall*dt;p.x+=(wind*p.z+Math.sin(elapsed*1.5+p.ph)*6)*dt;
+    if(p.y>H+12){p.y=-12;p.x=Math.random()*W;}
+    if(p.x>W+12)p.x=-12;if(p.x<-12)p.x=W+12;
+    const a=.3+.55*p.z,sz=p.size*p.z;
+    if(season==='winter'){
+      ctx.fillStyle='rgba(240,249,255,'+a+')';ctx.beginPath();ctx.arc(p.x,p.y,sz,0,6.283);ctx.fill();
+    }else if(season==='spring'){
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(elapsed*.8+p.ph);ctx.fillStyle='rgba(251,182,206,'+a+')';ctx.beginPath();ctx.ellipse(0,0,sz*1.8,sz*.9,0,0,6.283);ctx.fill();ctx.restore();
+    }else if(season==='autumn'){
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.sin(elapsed*1.4+p.ph)*1.2);ctx.fillStyle='rgba(245,158,11,'+a+')';ctx.fillRect(-sz,-sz*.5,sz*2,sz);ctx.restore();
+    }else{
+      const tw=.35+.65*Math.abs(Math.sin(elapsed*2+p.ph));ctx.fillStyle='rgba(253,224,71,'+(a*tw)+')';ctx.fillRect(p.x,p.y,sz*1.2,sz*1.2);
+    }
+  }
+}
 // Campfire Animation (campfire) + Fence Set (fence_set) + Structures
 function drawStruct(s){
   const p=screenPos(s.x,s.y);
+  if(s.kind==='snowman'){drawSnowman(s);return;}
   if(s.kind==='world_tree'||s.kind==='ancient'){
-    const key=s.kind==='world_tree'?'world_tree_awake':'world_tree_idle';
-    SP.shadow(ctx,p.x,p.y,s.kind==='world_tree'?66:42,.24);
-    if(SP.anim(ctx,key,elapsed,p.x,p.y,{phase:ph(s.x,s.y,2.5),scale:s.kind==='world_tree'?1.25:1.0}))return;
+    const isWorld=s.kind==='world_tree';
+    const key=isWorld&&(worldTreeAwake>0||game.progress.blessed)?'world_tree_awake':'world_tree_idle';
+    SP.shadow(ctx,p.x,p.y,isWorld?(s.shadow||86):42,.24);
+    if(SP.anim(ctx,key,elapsed,p.x,p.y,{phase:ph(s.x,s.y,2.5),scale:isWorld?(s.scale||1.6):1.0}))return;
   }
   if(s.kind==='campfire'){drawCampfire(p.x,p.y);return;}
   if(s.kind==='fence'){SP.still(ctx,s.still||'structure_prop_021',p.x,p.y,{flip:!!s.flip,scale:s.scale||1});return;}
   if(s.kind==='plot'){
-    if(s.built){if(s.shadow&&!SP.silhouette(ctx,s.still,p.x,p.y+2,{flip:!!s.flip,scale:s.scale||1,alpha:.3}))SP.shadow(ctx,p.x,p.y+2,s.shadow,.22);SP.still(ctx,s.still,p.x,p.y,{flip:!!s.flip,scale:s.scale||1});return;}
+    if(s.built){const sc=(s.scale||1)*0.92,gy=p.y+1;if(s.shadow&&!SP.silhouette(ctx,s.still,p.x,gy+2,{flip:!!s.flip,scale:sc,alpha:.3}))SP.shadow(ctx,p.x,gy+2,s.shadow,.22);SP.still(ctx,s.still,p.x,gy,{flip:!!s.flip,scale:sc});return;}
     // Empty plot: soft build marker glow + blueprint house sprite.
     SP.glow(ctx,p.x,p.y-8,34,.10+.05*Math.sin(elapsed*3+s.x),'rgba(120,200,255,1)');
     SP.shadow(ctx,p.x,p.y+2,18,.14);
@@ -668,10 +728,12 @@ function drawStruct(s){
     }
     return;
   }
-  // Houses, craft stations and other built objects cast a shadow in their own outline instead of a generic ellipse.
-  if(s.shadow&&!SP.silhouette(ctx,s.still,p.x,p.y+2,{flip:!!s.flip,scale:s.scale||1,alpha:.3}))SP.shadow(ctx,p.x,p.y+2,s.shadow,.22);
-  if(s.animSheet&&SP.anim(ctx,s.animSheet,0,p.x,p.y,{cell:s.cell||0,flip:s.flip,scale:s.scale||1}))return;
-  SP.still(ctx,s.still,p.x,p.y,{flip:s.flip,scale:s.scale||1});
+  // Houses and other built objects cast a shadow in their own outline instead of a generic ellipse.
+  // Ground snap: shrink buildings slightly and sink their base 1px so the footprint stays on the tile edge (<=1px gap).
+  const isHouse=s.kind==='house',snap=isHouse?0.96:1,gy=p.y+(isHouse?1:0),ssc=(s.scale||1)*snap;
+  if(s.shadow&&!SP.silhouette(ctx,s.still,p.x,gy+2,{flip:!!s.flip,scale:ssc,alpha:.3}))SP.shadow(ctx,p.x,gy+2,s.shadow,.22);
+  if(s.animSheet&&SP.anim(ctx,s.animSheet,0,p.x,gy,{cell:s.cell||0,flip:s.flip,scale:ssc}))return;
+  SP.still(ctx,s.still,p.x,gy,{flip:s.flip,scale:ssc});
 }
 
 let vig=null,vigKey='';
@@ -797,6 +859,7 @@ function draw(){
     renderQueue.push({d:femaleNpc.x+femaleNpc.y,t:9,o:femaleNpc});
     renderQueue.push({d:maleNpc.x+maleNpc.y,t:10,o:maleNpc});
     renderQueue.push({d:player.x+player.y,t:5,o:player});
+    if(activeSeason()==='winter')for(const sm of weatherSnowmen)renderQueue.push({d:sm.x+sm.y,t:2,o:{kind:'snowman',x:sm.x,y:sm.y}});
     renderQueue.sort((a,b)=>a.d-b.d);
 
     for(let i=0;i<renderQueue.length;i++){
@@ -827,7 +890,21 @@ function draw(){
     if(game.settings.graphics!=='low')for(const s of WM.structs)if(s.kind==='campfire'&&onScreen(s.x,s.y)){const p=screenPos(s.x,s.y);SP.glow(ctx,p.x,p.y-12,95,.22+.05*Math.sin(elapsed*9));}
     if(game.settings.graphics!=='low')WM.flies.forEach((f,i)=>{if(onScreen(f.x,f.y)){const p=screenPos(f.x,f.y),pulse=.45+.35*Math.sin(elapsed*3.4+i*1.9);SP.glow(ctx,p.x,p.y-26,5,pulse,'rgba(140,255,190,1)');pixel(p.x-1,p.y-27,2,2,'#caffb2');}});
     for(const f of fx){const p=screenPos(f.x,f.y),k=f.t/.6;SP.still(ctx,'vfx_spark',p.x,p.y-22,{scale:(f.big?.9:.45)+.8*k,alpha:1-k});}
+    drawSkillFx();
     drawCombatFx();
+    if(reviveFx){
+      const rp=screenPos(reviveFx.x,reviveFx.y),k=reviveFx.t/reviveFx.dur;
+      const seq=['vfx_magic_139','vfx_magic_140','vfx_magic_141','vfx_magic_142'];
+      const id=seq[Math.min(seq.length-1,Math.floor(k*seq.length))];
+      const a=k<.15?k/.15:(k>.72?Math.max(0,(1-k)/.28):1);
+      SP.glow(ctx,rp.x,rp.y-16,110,.18+0.12*Math.sin(elapsed*8),'rgba(253,224,71,1)');
+      SP.still(ctx,id,rp.x,rp.y+2,{scale:1.35,alpha:a});
+      for(let i=0;i<4;i++){
+        const ang=elapsed*1.6+i*Math.PI/2,rr=44+Math.sin(elapsed*3+i)*10;
+        SP.glow(ctx,rp.x+Math.cos(ang)*rr,rp.y-26+Math.sin(ang)*rr*.45,18,.32*(1-k),'rgba(163,230,53,1)');
+      }
+    }
+    drawWeather(Math.min(rawDt,0.05));
     if(game.settings.graphics!=='low')vignette();
     if(PW.dungeon&&PW.dungeon.GateManager)PW.dungeon.GateManager.drawRadarIndicator(ctx,player);
 
@@ -867,7 +944,9 @@ addEventListener('keydown',e=>{
   if(!e.repeat){
     if(k>='1'&&k<='8')selectSlot(parseInt(k,10)-1);
     if(k==='e'||k===' ')interact();
-    if(k==='k')triggerPlayerAttack();
+    if(k==='k')triggerPlayerAttack(0);
+    if(k==='j')triggerPlayerAttack(1);
+    if(k==='l')triggerPlayerAttack(2);
     if(k==='r'&&fishSys&&fishSys.state==='IDLE')fishSys.cycleSpot(player);
     if(k==='i'||k==='tab')toggleBag();
     if(k==='q')toggleQuestModal();
@@ -1057,9 +1136,30 @@ function completeAction(a){
 }
 
 const domCache={promptShow:false,promptText:'',progShow:false,zone:'',status:''};
+let actLabelTimer=0;
+function updateActionLabel(){
+  const el=$('act');if(!el)return;
+  let lbl='ACT';
+  if(game.started&&!paused()){
+    const t=player.target||nearest();
+    if(t){
+      if(t.kind==='tree')lbl='CHOP';else if(t.kind==='rock'||t.kind==='crystal')lbl='MINE';else if(t.kind==='bush')lbl='GATHER';
+      else if(t.charges>0)lbl='HARVEST';
+      else if(t.prompt||t.promptFn||t.onUse||t.lines)lbl='USE';
+      else if(t===npc||t===anglerNpc||t===femaleNpc||t===maleNpc)lbl='TALK';
+    }else{
+      const fp=nearestFarmPlot();
+      if(fp)lbl=fp.stage===4?'HARVEST':fp.soil==='empty'?'TILL':fp.soil==='plowed'?'WATER':fp.stage===0?'PLANT':'FARM';
+      else if(fishSys&&fishSys.state!=='IDLE')lbl='REEL';
+      else if(fishSys&&facingWaterSpot())lbl='FISH';
+    }
+  }
+  if(el.textContent!==lbl)el.textContent=lbl;
+}
 function update(dt){
   elapsed+=dt;
   if(minimapTimer>0)minimapTimer-=dt;
+  if(actLabelTimer>0)actLabelTimer-=dt;else{actLabelTimer=.2;updateActionLabel();}
   if(player.invuln>0)player.invuln=Math.max(0,player.invuln-dt);
   try{
     if(!paused()){
@@ -1073,6 +1173,7 @@ function update(dt){
       fx=fx.filter(f=>f.t<.6);
       for(const f of floaters)f.t+=dt;floaters=floaters.filter(f=>f.t<.9);
       for(const f of slashes)f.t+=dt;slashes=slashes.filter(f=>f.t<.2);
+      for(const f of skillFx)f.t+=dt;skillFx=skillFx.filter(f=>f.t<f.dur);
     }else{
       if(domCache.promptShow){$('prompt').style.display='none';domCache.promptShow=false;}
       if(domCache.progShow){$('progressWrap').style.display='none';domCache.progShow=false;}
@@ -1097,10 +1198,13 @@ function update(dt){
 }
 
 function simulate(dt){
+  if(worldTreeAwake>0)worldTreeAwake=Math.max(0,worldTreeAwake-dt);
+  if(reviveFx){reviveFx.t+=dt;if(reviveFx.t>=reviveFx.dur)reviveFx=null;}
   if(player.atkCd>0)player.atkCd=Math.max(0,player.atkCd-dt);
+  for(let si=1;si<player.skillCd.length;si++)if(player.skillCd[si]>0)player.skillCd[si]=Math.max(0,player.skillCd[si]-dt);
   if(player.attackAnim){
     player.attackAnim.time+=dt;
-    if(!player.attackAnim.hit&&player.attackAnim.time>=player.attackAnim.hitAt){player.attackAnim.hit=true;applyAttackHit();}
+    if(!player.attackAnim.hit&&player.attackAnim.time>=player.attackAnim.hitAt){player.attackAnim.hit=true;applyAttackHit(player.attackAnim.slot||0);}
     if(player.attackAnim.time>=player.attackAnim.total)player.attackAnim=null;
   }
   if(player.tonic>0){const b=Math.ceil(player.tonic);player.tonic=Math.max(0,player.tonic-dt);if(Math.ceil(player.tonic)!==b)updateQuestHud();if(player.tonic===0)toast('The tonic wears off.');}
@@ -1265,34 +1369,63 @@ function damagePlayer(amt,source){
   updateHpHud();
   AU.sfx('error');
   toast(`-${amt} HP from ${source}!`,1800,true);
-  if(player.hp<=0){
-    player.hp=Math.round(player.maxHp*0.5);
-    updateHpHud();
-    if(PW.dungeon&&PW.dungeon.active)PW.dungeon.DungeonManager.exitDungeon(true);
-  }
+  if(player.hp<=0)respawnAtWorldTree(source);
+}
+
+// The World Tree is the world's respawn anchor. Defeat teleports the player to the sacred grove,
+// restores HP and plays the tree's own awakening animation plus the golden resurrection pillar VFX.
+function respawnAtWorldTree(source){
+  if(PW.dungeon&&PW.dungeon.active)PW.dungeon.DungeonManager.exitDungeon(true);
+  player.hp=player.maxHp;player.invuln=2.4;player.attackAnim=null;player.action=null;player.target=null;player.tonic=0;player.walk=0;
+  player.x=70;player.y=16.2;player.face='down';player.dir8='down';player.sideDir='right';
+  cam.init=false;
+  worldTreeAwake=3.2;
+  reviveFx={x:70,y:16.2,t:0,dur:1.7};
+  for(let i=0;i<12;i++)fx.push({x:70+(Math.random()-.5)*6,y:12+(Math.random()-.5)*5,t:-i*.055,big:true});
+  for(let i=0;i<8;i++)fx.push({x:70+(Math.random()-.5)*3,y:16+(Math.random()-.5)*3,t:-i*.04});
+  updateHpHud();
+  AU.sfx('shrine');
+  toast(`The World Tree revives you! (${source||'defeat'})`,3800);
 }
 
 // ---- Combat: ATK swings the sword (animation), then at the strike frame hits the nearest valid target in range + facing cone.
 const ATK={cd:.55,range:74,minDot:.1,hitAt:.45};
+// Measured VFX stills from assets/vfx. Each entry keeps its atlas anchor/scale and is drawn through SP.still().
+const VFX_SKILLS={
+  beam:{name:'Cyan Lance',vfx:'vfx_magic_041',cd:1.25,range:150,dmg:1.25,minDot:.15,place:'beam',scale:1.15,lift:22,sfx:'mine'},
+  star:{name:'Star Burst',vfx:'vfx_magic_042',cd:1.55,range:120,dmg:1.40,minDot:-.4,maxTargets:4,place:'burst',scale:2.0,lift:24,sfx:'quest'},
+  shards:{name:'Crystal Shards',vfx:'vfx_magic_046',cd:1.15,range:135,dmg:1.15,minDot:.05,place:'beam',scale:1.45,lift:24,sfx:'mine'},
+  orb:{name:'Arcane Orb',vfx:'vfx_magic_037',cd:1.30,range:135,dmg:1.25,minDot:.2,place:'single',scale:1.25,lift:24,sfx:'mine'},
+  tide:{name:'Tidal Wave',vfx:'vfx_magic_045',cd:1.60,range:160,dmg:1.30,minDot:.25,place:'beam',scale:1.10,lift:22,sfx:'pickup'},
+  ember:{name:'Ember Ring',vfx:'vfx_magic_040',cd:1.50,range:115,dmg:1.35,minDot:-.4,maxTargets:4,place:'burst',scale:2.1,lift:26,sfx:'chop'},
+  thunder:{name:'Thunder Ring',vfx:'vfx_magic_039',cd:1.45,range:120,dmg:1.35,minDot:-.4,maxTargets:4,place:'burst',scale:2.1,lift:26,sfx:'mine'}
+};
+const SKILL_IDS=['beam','star','shards','orb','tide','ember','thunder'];
+function getSkill(id){return VFX_SKILLS[id]||null;}
+function skillIdForSlot(slot){const id=player.skills&&player.skills[slot-1];return VFX_SKILLS[id]?id:SKILL_IDS[(slot-1)%SKILL_IDS.length];}
 const DIR8_VEC={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0],down_left:[-1,1],up_left:[-1,-1],up_right:[1,-1],down_right:[1,1]};
 function faceScreenVec(){ // unit facing vector in screen px space (vertical axis is squashed 0.5 by the isometric view)
   const d=DIR8_VEC[player.dir8]||DIR8_VEC[player.face]||[0,1];
   const x=d[0],y=d[1]*.5,l=Math.hypot(x,y)||1;
   return{x:x/l,y:y/l};
 }
-let floaters=[],slashes=[];
-function triggerPlayerAttack(){
+let floaters=[],slashes=[],skillFx=[];
+function triggerPlayerAttack(slot=0){
   if(!game.started||paused()||player.dialogue||player.action||player.hp<=0)return;
   if(fishSys&&fishSys.state!=='IDLE')return;
-  if(player.atkCd>0||player.attackAnim)return; // cooldown
+  if(player.attackAnim)return;
+  const def=slot>0?VFX_SKILLS[skillIdForSlot(slot)]:null;
+  if(slot>0){if(!def||(player.skillCd[slot]||0)>0)return;}
+  else if(player.atkCd>0)return;
   const a=AS.anim('player_attack_sword');
   if(!a){toast('Sword animation is not loaded.',1600,true);return;}
   const total=a.e.n/(a.e.fps||16);
-  player.attackAnim={time:0,total,hitAt:total*ATK.hitAt,hit:false,flip:player.face==='left'||player.sideDir==='left'};
-  player.atkCd=ATK.cd;
-  AU.sfx('chop');
+  player.attackAnim={time:0,total,hitAt:total*ATK.hitAt,hit:false,flip:player.face==='left'||player.sideDir==='left',slot};
+  if(slot>0){player.skillCd[slot]=def.cd;AU.sfx(def.sfx||'mine');}
+  else{player.atkCd=ATK.cd;AU.sfx('chop');}
 }
-function applyAttackHit(){
+function applyAttackHit(slot=0){
+  if(slot>0){applySkillHit(slot);return;}
   const f=faceScreenVec(),dmgBase=getAttackPower();
   const fp=screenPos(player.x,player.y);
   slashes.push({x:player.x,y:player.y,fx:f.x,fy:f.y,t:0});
@@ -1310,6 +1443,71 @@ function applyAttackHit(){
   floaters.push({x:t.x,y:t.y,txt:'-'+dmg,t:0,kill:killed});
   AU.sfx(killed?'quest':'mine');
   if(killed){game.stats.kills=(game.stats.kills||0)+1;toast(`Defeated ${name}!`,1400);}
+}
+function spawnSkillVfx(def,x,y,f){
+  if(def.place==='beam'){x=player.x+f.x*1.15;y=player.y+f.y*1.15;}
+  skillFx.push({vfx:def.vfx,x,y,t:0,dur:def.place==='beam'?.42:.55,flip:def.place==='beam'&&f.x<0,scale:def.scale,lift:def.lift});
+}
+function applySkillHit(slot){
+  const def=VFX_SKILLS[skillIdForSlot(slot)];if(!def)return;
+  const f=faceScreenVec(),dmgBase=Math.round(getAttackPower()*(def.dmg||1));
+  if(PW.dungeon&&PW.dungeon.active){
+    const DE=PW.dungeon.DungeonEnemy,en=DE&&DE.findNearestEnemy(player.x,player.y,Math.max(2.1,def.range/32));
+    if(en){DE.damageEnemy(en,dmgBase,player.x,player.y);fx.push({x:en.x,y:en.y,t:0,big:true});spawnSkillVfx(def,en.x,en.y,f);AU.sfx('mine');}
+    else spawnSkillVfx(def,player.x+f.x,player.y+f.y,f);
+    return;
+  }
+  const targets=[];
+  for(const t of WM.attackableTargets()){
+    const sv=iso(t.x-player.x,t.y-player.y),d=Math.hypot(sv.x,sv.y);
+    if(d>def.range)continue;
+    const dot=d<1?1:(sv.x*f.x+sv.y*f.y)/d;
+    if(d>28&&dot<(def.minDot==null?.1:def.minDot))continue;
+    targets.push({t,d});
+  }
+  targets.sort((a,b)=>a.d-b.d);
+  if(!targets.length){spawnSkillVfx(def,player.x+f.x*.9,player.y+f.y*.9,f);return;}
+  const hits=targets.slice(0,def.maxTargets||1);
+  for(const {t} of hits){
+    const dmg=Math.max(1,Math.round(dmgBase*(.9+Math.random()*.2)));
+    const name=(t.species||'target').replace(/^./,c=>c.toUpperCase());
+    const killed=WM.damageTarget(t,dmg,player.x,player.y);
+    fx.push({x:t.x,y:t.y,t:0,big:true});
+    floaters.push({x:t.x,y:t.y,txt:'-'+dmg,t:0,kill:killed});
+    if(killed){game.stats.kills=(game.stats.kills||0)+1;toast(`Defeated ${name}!`,1400);}
+    if(def.place==='single'||def.place==='burst')spawnSkillVfx(def,t.x,t.y,f);
+  }
+  if(def.place==='beam')spawnSkillVfx(def,player.x,player.y,f);
+}
+function drawSkillFx(){
+  for(const f of skillFx){
+    const k=Math.max(0,Math.min(1,f.t/f.dur)),p=screenPos(f.x,f.y);
+    const a=k<.15?k/.15:(k>.6?Math.max(0,(1-k)/.4):1);
+    SP.still(ctx,f.vfx,p.x,p.y-(f.lift||0),{flip:!!f.flip,scale:f.scale*(.85+.35*k),alpha:a});
+  }
+}
+function paintVfxIcon(cv,id){
+  if(!cv)return;const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
+  const s=AS.ready?AS.still(id):null;
+  if(!s){c.fillStyle='#94a3b8';c.font='bold 10px ui-monospace,monospace';c.textAlign='center';c.fillText('VFX',cv.width/2,cv.height/2+4);return;}
+  const e=s.e,sx=e.sx||0,sy=e.sy||0,sw=e.sw||e.w,sh=e.sh||e.h;
+  const k=Math.min((cv.width-6)/sw,(cv.height-6)/sh),dw=sw*k,dh=sh*k;
+  c.imageSmoothingEnabled=false;
+  c.drawImage(s.im,sx,sy,sw,sh,(cv.width-dw)/2,(cv.height-dh)/2,dw,dh);
+}
+function populateSkillSelects(){
+  for(const [selId,slot] of [['skill1Select',1],['skill2Select',2]]){
+    const sel=$(selId);if(!sel)return;
+    sel.innerHTML=SKILL_IDS.map(id=>`<option value="${id}">${VFX_SKILLS[id].name}</option>`).join('');
+    sel.value=skillIdForSlot(slot);
+  }
+}
+function renderSkillIcons(){
+  paintVfxIcon($('skill1Icon'),VFX_SKILLS[skillIdForSlot(1)].vfx);
+  paintVfxIcon($('skill2Icon'),VFX_SKILLS[skillIdForSlot(2)].vfx);
+  const s1=$('skill1Select'),s2=$('skill2Select');
+  if(s1)s1.value=skillIdForSlot(1);
+  if(s2)s2.value=skillIdForSlot(2);
 }
 function drawCombatFx(){
   for(const s of slashes){
@@ -1409,6 +1607,7 @@ const iconCache={};
 // Crops one atlas still (not the whole sheet) into a small data-URL icon; returns '' when the still is unavailable.
 function itemIconUrl(id){
   if(!id)return'';
+  if(!AS.ready)return'';
   if(id in iconCache)return iconCache[id];
   let url='';
   if(id.startsWith('anim:')){
@@ -1765,7 +1964,9 @@ function bindTap(el,fn){
   el.addEventListener('click',e=>{if(performance.now()-lastDown<800)return;fn(e);});
 }
 bindTap($('act'),interact);
-bindTap($('atk'),triggerPlayerAttack);
+bindTap($('atk'),()=>triggerPlayerAttack(0));
+bindTap($('skill1'),()=>triggerPlayerAttack(1));
+bindTap($('skill2'),()=>triggerPlayerAttack(2));
 bindTap($('bag'),toggleBag);
 let lastTap=0;
 canvas.addEventListener('pointerdown',e=>{if(!isCoarse)return;const now=Date.now();if(now-lastTap<280)interact();lastTap=now;});
@@ -1778,7 +1979,7 @@ const SHIRTS=[{name:'Blue',main:C.cloth,dark:C.clothDark},{name:'Green',main:C.g
 const FACES=['up','down','left','right'];
 const NAME_MAX=16,MAX_STACK=999999,MAX_OFFLINE=7*86400,MAX_FILE_BYTES=1e6;
 const newStats=()=>({playSeconds:0,gathered:{wood:0,stone:0,berries:0,crystal:0},fishCaught:0,rareFishCaught:0});
-const game={started:false,profile:{name:'Traveler',shirt:0},stats:newStats(),progress:newProgress(),fileSavedAt:0,changed:false,storageOk:true,settings:{autosave:true,music:true,sfx:true,volume:.6,graphics:'medium'}};
+const game={started:false,profile:{name:'Traveler',shirt:0},stats:newStats(),progress:newProgress(),fileSavedAt:0,changed:false,storageOk:true,settings:{autosave:true,music:true,sfx:true,volume:.6,graphics:'medium',event:'auto'}};
 gameSettings=game.settings;
 let menuOpen=false;
 const paused=()=>!game.started||menuOpen||craftOpen||bagOpen||questOpen||botsOpen||fishRevOpen;
@@ -1801,7 +2002,7 @@ function snapshot(){
     game:'pixel-world',version:SAVE_VERSION,savedAt:Date.now(),
     profile:{name:game.profile.name,shirt:game.profile.shirt},
     player:{x:round2(player.x),y:round2(player.y),face:player.face,hp:Math.round(player.hp),maxHp:player.maxHp},
-    inventory:inv,hotbar:player.hotbar,
+    inventory:inv,hotbar:player.hotbar,skills:(player.skills||['beam','star']).slice(),
     stats:{playSeconds:Math.floor(game.stats.playSeconds),gathered:{...game.stats.gathered},fishCaught:game.stats.fishCaught||0,rareFishCaught:game.stats.rareFishCaught||0},
     progress:{quest:game.progress.quest,tools:{...game.progress.tools},blessed:game.progress.blessed,lantern:!!game.progress.lantern,crafted:game.progress.crafted},
     dungeon:PW.dungeon?PW.dungeon.DungeonManager.serialize():null,
@@ -1852,7 +2053,7 @@ function sanitize(d){
   return{
     profile:{name:cleanName(pr.name),shirt:Number.isInteger(pr.shirt)&&pr.shirt>=0&&pr.shirt<SHIRTS.length?pr.shirt:0},
     player:{x:px,y:py,face:FACES.includes(p.face)?p.face:'down',hp:clampInt(p.hp,1,999,100),maxHp:clampInt(p.maxHp,50,999,100)},
-    inventory,hotbar:hb,
+    inventory,hotbar:hb,skills:Array.isArray(d.skills)&&d.skills.length===2?d.skills.map(id=>VFX_SKILLS[id]?id:'beam'):['beam','star'],
     stats:{playSeconds:clampInt(st.playSeconds,0,1e9,0),gathered,fishCaught:clampInt(st.fishCaught,0,1e9,0),rareFishCaught:clampInt(st.rareFishCaught,0,1e9,0)},
     resources:res,
     farm:Array.isArray(d.farm)?d.farm:null,
@@ -1882,6 +2083,8 @@ function applySave(c){
   for(const k of Object.keys(player.inventory))delete player.inventory[k];
   Object.assign(player.inventory,c.inventory);
   player.hotbar=[...c.hotbar];
+  player.skills=Array.isArray(c.skills)&&c.skills.length===2?c.skills.slice():['beam','star'];
+  player.skillCd=[0,0,0];renderSkillIcons();
   if(c.resources)c.resources.forEach((s,i)=>{WM.resources[i].charges=s.charges;WM.resources[i].respawn=s.respawn;});
   if(c.farm&&c.farm.length===WM.farmPlots.length){
     c.farm.forEach((sf,i)=>{
@@ -1923,6 +2126,7 @@ game.profile={name:cleanName(name),shirt};game.stats=newStats();game.progress=ne
   player.hp=100;player.maxHp=100;updateHpHud();
   for(const k of Object.keys(player.inventory))delete player.inventory[k];
   player.hotbar=['fishing_rod','berries',null,null,null,null,null,null];
+  player.skills=['beam','star'];player.skillCd=[0,0,0];
   Object.assign(player,{x:SPAWN.x,y:SPAWN.y,face:'down',sideDir:'right',walk:0,action:null,attackAnim:null,dialogue:false,target:null});
   cancelFishing(null);
   $('dialogue').style.display='none';closeCraft0();bagOpen=false;questOpen=false;botsOpen=false;fishRevOpen=false;
@@ -1934,7 +2138,7 @@ game.profile={name:cleanName(name),shirt};game.stats=newStats();game.progress=ne
 }
 
 // ---- browser storage ----
-function readSettings(){try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY));if(s){if(typeof s.autosave==='boolean')game.settings.autosave=s.autosave;if(typeof s.music==='boolean')game.settings.music=s.music;if(typeof s.sfx==='boolean')game.settings.sfx=s.sfx;if(typeof s.volume==='number'&&isFinite(s.volume))game.settings.volume=Math.min(1,Math.max(0,s.volume));if(typeof s.graphics==='string'&&['low','medium','ultra'].includes(s.graphics))game.settings.graphics=s.graphics;}}catch(e){}dprCap=graphicsCap();resize();AU.configure(game.settings);}
+function readSettings(){try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY));if(s){if(typeof s.autosave==='boolean')game.settings.autosave=s.autosave;if(typeof s.music==='boolean')game.settings.music=s.music;if(typeof s.sfx==='boolean')game.settings.sfx=s.sfx;if(typeof s.volume==='number'&&isFinite(s.volume))game.settings.volume=Math.min(1,Math.max(0,s.volume));if(typeof s.graphics==='string'&&['low','medium','ultra'].includes(s.graphics))game.settings.graphics=s.graphics;if(typeof s.event==='string'&&['auto','winter','spring','summer','autumn'].includes(s.event))game.settings.event=s.event;}}catch(e){}dprCap=graphicsCap();resize();AU.configure(game.settings);}
 function writeSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(game.settings));}catch(e){}}
 function autosave(){if(!game.started||!game.settings.autosave)return;try{localStorage.setItem(AUTOSAVE_KEY,pack(snapshot()));game.storageOk=true;}catch(e){game.storageOk=false;}}
 function loadAutosave(){try{const t=localStorage.getItem(AUTOSAVE_KEY);if(!t)return null;const r=parseSave(t);return r.ok?r.data:null;}catch(e){return null;}}
@@ -1962,7 +2166,7 @@ async function importFile(file){
 function fmtDur(s){s=Math.floor(s);if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m';return Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m';}
 function ago(ms){return ms?fmtDur((Date.now()-ms)/1000)+' ago':'never';}
 function saveStatus(){return `Autosave ${game.settings.autosave?(game.storageOk?'ON':'ON (blocked)'):'OFF'} · File save: ${ago(game.fileSavedAt)}`;}
-function refreshMenu(){$('musicChk').checked=game.settings.music;$('sfxChk').checked=game.settings.sfx;$('volRange').value=Math.round(game.settings.volume*100);$('menuInfo').textContent=`${game.profile.name} · played ${fmtDur(game.stats.playSeconds)}`;$('menuStatus').textContent=saveStatus();$('autosaveChk').checked=game.settings.autosave;const gq=$('gfxQuality');if(gq)gq.value=game.settings.graphics;}
+function refreshMenu(){$('musicChk').checked=game.settings.music;$('sfxChk').checked=game.settings.sfx;$('volRange').value=Math.round(game.settings.volume*100);$('menuInfo').textContent=`${game.profile.name} · played ${fmtDur(game.stats.playSeconds)}`;$('menuStatus').textContent=saveStatus();$('autosaveChk').checked=game.settings.autosave;const gq=$('gfxQuality');if(gq)gq.value=game.settings.graphics;const ev=$('eventSelect');if(ev)ev.value=game.settings.event||'auto';renderSkillIcons();}
 function closeCraft0(){craftOpen=false;$('craft').hidden=true;}
 function openMenu(){if(!game.started||menuOpen||craftOpen)return;AU.sfx('ui');menuOpen=true;keys.clear();touchVec={x:0,y:0};player.walk=0;$('menu').hidden=false;refreshMenu();}
 function closeMenu(){if(menuOpen)AU.sfx('ui');menuOpen=false;$('menu').hidden=true;}
@@ -2028,6 +2232,10 @@ $('volRange').addEventListener('change',()=>AU.sfx('ui'));
 addEventListener('pointerdown',()=>AU.unlock(),{capture:true});addEventListener('keydown',()=>AU.unlock(),{capture:true});
 $('autosaveChk').addEventListener('change',e=>{game.settings.autosave=e.target.checked;writeSettings();if(e.target.checked)autosave();refreshMenu();});
 const _gq=$('gfxQuality');if(_gq)_gq.addEventListener('change',e=>{game.settings.graphics=e.target.value;writeSettings();dprCap=graphicsCap();resize();refreshMenu();});
+$('eventSelect').addEventListener('change',e=>{game.settings.event=e.target.value;writeSettings();weatherSeason='';refreshMenu();});
+$('skill1Select').addEventListener('change',e=>{if(VFX_SKILLS[e.target.value]){player.skills[0]=e.target.value;renderSkillIcons();autosave();}});
+$('skill2Select').addEventListener('change',e=>{if(VFX_SKILLS[e.target.value]){player.skills[1]=e.target.value;renderSkillIcons();autosave();}});
+$('skillsBtn').addEventListener('click',()=>{if(!game.started)return;setTools(false);openMenu();window.setTimeout(()=>{const el=$('skill1Select');if(el)el.focus();},60);});
 $('fileIn').addEventListener('change',e=>{importFile(e.target.files[0]);e.target.value='';});
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();importFile(e.dataTransfer&&e.dataTransfer.files[0]);});
@@ -2056,7 +2264,7 @@ PW.worldApi={
 };
 
 if(PW.dungeon&&PW.dungeon.DungeonManager)PW.dungeon.DungeonManager.resetOverworld(SEED+777);
-readSettings();showTitleMain();renderHotbar();
+readSettings();showTitleMain();renderHotbar();populateSkillSelects();
 
 if(new URLSearchParams(location.search).has('test')){
   window.__pixelWorld={
@@ -2069,8 +2277,10 @@ if(new URLSearchParams(location.search).has('test')){
   };
 }
 
-function loop(t){rawDt=Math.min((t-last)/1000||0,1);const dt=Math.min(rawDt,0.05);last=t;update(dt);requestAnimationFrame(loop);}
-AS.start();
-AS.start().then(preloadItemIcons);
+function loop(t){rawDt=Math.min((t-last)/1000||0,1);const dt=Math.min(rawDt,0.05);last=t;if(window.OPENW_BOOT_ACTIVE){requestAnimationFrame(loop);return;}update(dt);requestAnimationFrame(loop);}
+// The boot sequence starts the atlas preload on screen 3 and dispatches pw-assets-ready when done.
+// Without a boot overlay (direct fallback), start it immediately.
+document.addEventListener('pw-assets-ready',()=>{preloadItemIcons();renderSkillIcons();},{once:true});
+if(!window.OPENW_BOOT_ACTIVE)AS.start();
 requestAnimationFrame(loop);
 })();

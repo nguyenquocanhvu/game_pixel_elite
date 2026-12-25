@@ -522,7 +522,7 @@ class WorldMap{
     });
 
     // Northern Sacred Grove — Giant World Tree & Ancient Shrine
-    add({kind:'world_tree',x:SHRINE.x,y:11.5,still:'tree_ancient',scale:1.25,shadow:66,clear:4.5,col:grid(3,24)});
+    add({kind:'world_tree',x:SHRINE.x,y:11.5,still:'tree_ancient',scale:1.6,shadow:86,clear:5.5,col:grid(3,26)});
     add({kind:'shrine',x:SHRINE.x,y:SHRINE.y,still:'shrine',scale:1,shadow:34,clear:3.0,col:[[0,0,18]],prompt:'Examine shrine',promptFn:callbacks.shrinePrompt,onUse:callbacks.shrineUse,reach:54,idx:0,
       lines:[
         'The crystal hums beneath the towering World Tree. Ancient roots coil around the stone altar.',
